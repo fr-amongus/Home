@@ -7,6 +7,7 @@ import HomePage from "@/pages/home-page";
 import RiiversePage from "@/pages/riiverse-page";
 import TviiPage from "@/pages/tvii-page";
 import DiscordPage from "@/pages/discord-page";
+import SettingsPage from "@/pages/settings-page";
 import AuthPage from "@/pages/auth-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
@@ -16,10 +17,11 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
-      <ProtectedRoute path="/" component={HomePage} />
-      <ProtectedRoute path="/riiverse" component={RiiversePage} />
-      <ProtectedRoute path="/tvii" component={TviiPage} />
-      <ProtectedRoute path="/discord" component={DiscordPage} />
+      <Route path="/" component={HomePage} />
+      <Route path="/riiverse" component={RiiversePage} />
+      <Route path="/tvii" component={TviiPage} />
+      <Route path="/discord" component={DiscordPage} />
+      <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
   );

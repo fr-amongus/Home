@@ -97,7 +97,7 @@ export function AppIconsGrid() {
             </div>
             <div className="ml-4">
               <h2 className="text-2xl font-bold text-[#333333]">Discord</h2>
-              <p className="text-gray-600">{t("home.discord.subtitle", { subtitle: "Communiquez sur toutes plateformes" })}</p>
+              <p className="text-gray-600">{t("home.discord.subtitle")}</p>
             </div>
           </div>
           <p className="text-gray-700 mb-4">{t("home.discord.description")}</p>
