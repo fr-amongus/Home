@@ -1,54 +1,173 @@
 import { Link } from "wouter";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/hooks/use-language";
 
 export function Footer() {
+  const { t, language, setLanguage } = useLanguage();
+  
+  // Langues disponibles
+  const languages = [
+    { code: "fr", name: "Français" },
+    { code: "en", name: "English" },
+    { code: "es", name: "Español" },
+    { code: "de", name: "Deutsch" },
+    { code: "ja", name: "日本語" }
+  ];
+
   return (
     <footer className="bg-[#333333] text-white py-8 px-4 mt-12">
       <div className="container mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <h3 className="text-xl font-bold mb-4">home.wiiu.com</h3>
-            <p className="text-gray-300">Your personalized Nintendo-inspired hub for social connection and entertainment.</p>
+            <p className="text-gray-300">{t("footer.description", "Votre plateforme inspirée de Nintendo pour la connexion sociale et le divertissement.")}</p>
+            
+            <div className="mt-4">
+              <label className="block text-sm text-gray-400 mb-2">{t("footer.language", "Changer de langue")}:</label>
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger className="w-full sm:w-[180px] bg-gray-700 border-gray-600 text-white">
+                  <SelectValue placeholder={t("footer.selectLanguage", "Sélectionner")} />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-700 border-gray-600 text-white">
+                  {languages.map((lang) => (
+                    <SelectItem key={lang.code} value={lang.code}>
+                      {lang.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           
           <div>
-            <h3 className="text-xl font-bold mb-4">Quick Links</h3>
+            <h3 className="text-xl font-bold mb-4">{t("footer.quickLinks", "Liens rapides")}</h3>
             <ul className="space-y-2">
-              <li><Link href="/" className="text-gray-300 hover:text-white transition-colors">Home</Link></li>
+              <li><Link href="/" className="text-gray-300 hover:text-white transition-colors">{t("nav.home", "Accueil")}</Link></li>
               <li><Link href="/riiverse" className="text-gray-300 hover:text-white transition-colors">Riiverse</Link></li>
               <li><Link href="/tvii" className="text-gray-300 hover:text-white transition-colors">TVii+</Link></li>
-              <li><Link href="/guidelines" className="text-gray-300 hover:text-white transition-colors">Community Guidelines</Link></li>
+              <li><Link href="/settings" className="text-gray-300 hover:text-white transition-colors">{t("nav.settings", "Paramètres")}</Link></li>
+              <li><Link href="/discord" className="text-gray-300 hover:text-white transition-colors">Discord</Link></li>
             </ul>
           </div>
           
           <div>
-            <h3 className="text-xl font-bold mb-4">Connect With Us</h3>
-            <div className="flex space-x-4 text-2xl">
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/>
-                </svg>
-              </a>
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/>
-                </svg>
-              </a>
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-              </a>
-              <a href="#" className="text-gray-300 hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
-                </svg>
-              </a>
-            </div>
+            <h3 className="text-xl font-bold mb-4">{t("footer.legal", "Informations légales")}</h3>
+            <ul className="space-y-2">
+              <li>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button className="text-gray-300 hover:text-white transition-colors text-left">
+                      {t("footer.termsOfService", "Conditions d'utilisation")}
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>{t("footer.termsOfService", "Conditions d'utilisation")}</DialogTitle>
+                      <DialogDescription>
+                        {t("footer.lastUpdated", "Dernière mise à jour")}: 06/05/2025
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <h4 className="font-bold">{t("tos.introduction", "Introduction")}</h4>
+                      <p>{t("tos.introText", "Bienvenue sur home.wiiu.com, un projet open-source non affilié à Nintendo. Ce projet comprend Riiverse, TVii+ et une version compatible de Discord. En utilisant ce service, vous acceptez les conditions suivantes.")}</p>
+                      
+                      <h4 className="font-bold">{t("tos.accounts", "Comptes utilisateurs")}</h4>
+                      <p>{t("tos.accountsText", "Chaque service (Riiverse, TVii+) utilise des systèmes d'authentification différents. Cela signifie que vous devrez créer des comptes séparés pour chaque service. Pour votre sécurité, nous vous recommandons d'utiliser des mots de passe différents pour chaque compte.")}</p>
+                      
+                      <h4 className="font-bold">{t("tos.userContent", "Contenu utilisateur")}</h4>
+                      <p>{t("tos.userContentText", "Vous êtes responsable de tout contenu que vous publiez sur Riiverse. Le contenu inapproprié, offensant, illégal ou portant atteinte aux droits d'autrui sera supprimé. Notre système ModBot est en place pour aider à maintenir un environnement sûr et convivial.")}</p>
+                      
+                      <h4 className="font-bold">{t("tos.tviiContent", "Contenu TVii+")}</h4>
+                      <p>{t("tos.tviiContentText", "TVii+ fournit l'accès à du contenu streaming légal et gratuit. Nous ne stockons pas de contenu protégé par copyright. TVii+ sert uniquement de plateforme d'agrégation pour le contenu disponible légalement.")}</p>
+                      
+                      <h4 className="font-bold">{t("tos.compatibility", "Compatibilité")}</h4>
+                      <p>{t("tos.compatibilityText", "Nos services sont conçus pour être compatibles avec la Wii U et la Nintendo 3DS via nos applications dédiées, ainsi qu'avec les navigateurs web sur PC, smartphones et tablettes.")}</p>
+                      
+                      <h4 className="font-bold">{t("tos.disclaimer", "Avertissement")}</h4>
+                      <p>{t("tos.disclaimerText", "Ce projet n'est pas affilié, autorisé, soutenu ou approuvé par Nintendo. Les noms des consoles et les références similaires sont utilisés uniquement à des fins descriptives pour indiquer la compatibilité et le style inspiré.")}</p>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </li>
+              <li>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button className="text-gray-300 hover:text-white transition-colors text-left">
+                      {t("footer.privacyPolicy", "Politique de confidentialité")}
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>{t("footer.privacyPolicy", "Politique de confidentialité")}</DialogTitle>
+                      <DialogDescription>
+                        {t("footer.lastUpdated", "Dernière mise à jour")}: 06/05/2025
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <h4 className="font-bold">{t("privacy.information", "Informations collectées")}</h4>
+                      <p>{t("privacy.informationText", "Nous collectons uniquement les informations que vous fournissez volontairement lors de l'inscription : nom d'utilisateur, adresse e-mail et mot de passe (stocké de manière sécurisée). Nous ne collectons pas d'informations personnelles sensibles.")}</p>
+                      
+                      <h4 className="font-bold">{t("privacy.usage", "Utilisation des données")}</h4>
+                      <p>{t("privacy.usageText", "Vos données sont utilisées uniquement pour authentifier votre compte, personnaliser votre expérience et permettre le fonctionnement de nos services. Nous ne vendons ni ne partageons vos données avec des tiers.")}</p>
+                      
+                      <h4 className="font-bold">{t("privacy.content", "Contenu utilisateur")}</h4>
+                      <p>{t("privacy.contentText", "Les publications, commentaires et dessins que vous partagez sur Riiverse sont visibles par les autres utilisateurs. Vous pouvez supprimer votre contenu à tout moment.")}</p>
+                      
+                      <h4 className="font-bold">{t("privacy.cookies", "Cookies")}</h4>
+                      <p>{t("privacy.cookiesText", "Nous utilisons des cookies uniquement pour maintenir votre session de connexion et vos préférences. Vous pouvez configurer votre navigateur pour refuser les cookies, mais cela pourrait limiter certaines fonctionnalités.")}</p>
+                      
+                      <h4 className="font-bold">{t("privacy.children", "Protection des mineurs")}</h4>
+                      <p>{t("privacy.childrenText", "Nos services sont conçus pour être adaptés aux familles. Le système ModBot aide à garantir un environnement sûr pour tous les utilisateurs, y compris les enfants.")}</p>
+                      
+                      <h4 className="font-bold">{t("privacy.changes", "Modifications")}</h4>
+                      <p>{t("privacy.changesText", "Nous nous réservons le droit de modifier cette politique de confidentialité à tout moment. Les modifications seront publiées sur cette page.")}</p>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </li>
+              <li>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button className="text-gray-300 hover:text-white transition-colors text-left">
+                      {t("footer.communityGuidelines", "Règles de la communauté")}
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>{t("footer.communityGuidelines", "Règles de la communauté")}</DialogTitle>
+                      <DialogDescription>
+                        {t("footer.lastUpdated", "Dernière mise à jour")}: 06/05/2025
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <p>{t("guidelines.intro", "Pour maintenir un environnement accueillant et positif sur Riiverse, veuillez respecter les règles suivantes :")}</p>
+                      
+                      <h4 className="font-bold">{t("guidelines.respectTitle", "Respect mutuel")}</h4>
+                      <p>{t("guidelines.respectText", "Traitez les autres utilisateurs avec respect. Le harcèlement, l'intimidation et les attaques personnelles ne sont pas tolérés.")}</p>
+                      
+                      <h4 className="font-bold">{t("guidelines.languageTitle", "Langage approprié")}</h4>
+                      <p>{t("guidelines.languageText", "Utilisez un langage adapté à tous les âges. Les propos grossiers, les insultes et les contenus inappropriés seront automatiquement modérés par notre système ModBot.")}</p>
+                      
+                      <h4 className="font-bold">{t("guidelines.contentTitle", "Contenu partagé")}</h4>
+                      <p>{t("guidelines.contentText", "Ne partagez que du contenu adapté à tous les publics. Les images, dessins ou messages à caractère violent, sexuel ou choquant sont interdits.")}</p>
+                      
+                      <h4 className="font-bold">{t("guidelines.spoilersTitle", "Spoilers")}</h4>
+                      <p>{t("guidelines.spoilersText", "Si vous partagez des informations sur l'intrigue d'un jeu récent, indiquez clairement qu'il s'agit d'un spoiler pour prévenir les autres utilisateurs.")}</p>
+                      
+                      <h4 className="font-bold">{t("guidelines.moderationTitle", "Modération")}</h4>
+                      <p>{t("guidelines.moderationText", "Riiverse utilise un système de modération automatique (ModBot) qui peut émettre des avertissements ou suspendre temporairement des comptes. Les infractions répétées peuvent entraîner un bannissement permanent.")}</p>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </li>
+            </ul>
           </div>
         </div>
         
         <div className="mt-8 pt-4 border-t border-gray-700 text-center text-gray-400">
-          <p>&copy; {new Date().getFullYear()} home.wiiu.com. A Nintendo-inspired concept. Not affiliated with Nintendo.</p>
+          <p>&copy; {new Date().getFullYear()} home.wiiu.com | {t("footer.copyright", "Un concept inspiré de Nintendo. Non affilié à Nintendo.")}</p>
         </div>
       </div>
     </footer>
