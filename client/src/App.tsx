@@ -9,6 +9,10 @@ import TviiPage from "@/pages/tvii-page";
 import DiscordPage from "@/pages/discord-page";
 import SettingsPage from "@/pages/settings-page";
 import AuthPage from "@/pages/auth-page";
+import ProfilePage from "@/pages/profile-page";
+import WiiUPage from "@/pages/wiiu-page";
+import ThreeDSPage from "@/pages/3ds-page";
+import WiiPage from "@/pages/wii-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
@@ -18,6 +22,10 @@ function Router() {
     <Switch>
       <Route path="/auth" component={AuthPage} />
       <Route path="/" component={HomePage} />
+      <Route path="/profile" component={ProfilePage} />
+      <Route path="/wiiu" component={WiiUPage} />
+      <Route path="/3ds" component={ThreeDSPage} />
+      <Route path="/wii" component={WiiPage} />
       <Route path="/riiverse" component={RiiversePage} />
       <Route path="/tvii" component={TviiPage} />
       <Route path="/discord" component={DiscordPage} />

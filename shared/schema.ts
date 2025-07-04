@@ -7,7 +7,9 @@ import { relations } from "drizzle-orm";
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
   password: text("password").notNull(),
+  profilePicture: text("profile_picture"),
   language: varchar("language", { length: 5 }).default("fr").notNull(), // Default to French
   warningCount: integer("warning_count").default(0).notNull(),
   isBanned: boolean("is_banned").default(false).notNull(),
@@ -16,6 +18,7 @@ export const users = pgTable("users", {
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
+  email: true,
   password: true,
   language: true,
 });
