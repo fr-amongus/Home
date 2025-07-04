@@ -28,13 +28,13 @@ export default function HomePage() {
             <div className="flex items-center space-x-3">
               <div className="w-16 h-16 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden">
                 <img 
-                  src="/home-logo-official.jpg" 
+                  src="/home-logo-final.jpg" 
                   alt="Home Logo" 
                   className="w-14 h-14 object-contain"
                 />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-800">home.wiiu.com</h1>
+                <h1 className="text-2xl font-bold text-gray-800">home.general.com</h1>
                 <p className="text-sm text-gray-600">Un compte unique pour tout l'écosystème Nintendo</p>
               </div>
             </div>
@@ -91,7 +91,7 @@ export default function HomePage() {
       <main className="container mx-auto py-8 px-4 flex-grow">
         {/* Section principale */}
         <div className="text-center mb-16">
-          <h1 className="text-4xl font-bold mb-6">Écosystème home.wiiu.com</h1>
+          <h1 className="text-4xl font-bold mb-6">Écosystème home.general.com</h1>
           <p className="text-xl text-gray-600 max-w-4xl mx-auto mb-8">
             Un compte unique pour accéder à tout l'écosystème Nintendo : Riiverse, TVii+, et toutes les applications pour Wii U, 3DS et Wii.
           </p>
