@@ -1,0 +1,16 @@
+
+{
+  "settings": {
+    "theme": "default",
+    "language": "fr",
+    "autoUpdate": true,
+    "networkFeatures": true,
+    "parentalControls": false
+  },
+  "compatibleApps": [
+    "riiverse.3ds.app",
+    "tviiplus.3ds.app",
+    "discord.3ds.app"
+  ],
+  "securityLevel": "system"
+}

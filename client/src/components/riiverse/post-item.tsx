@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ReportDialog } from "./report-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { Heart, MessageSquare, Share, Bookmark, MoreHorizontal } from "lucide-react";
@@ -19,6 +20,7 @@ interface PostItemProps {
 export function PostItem({ post }: PostItemProps) {
   const { user } = useAuth();
   const [newComment, setNewComment] = useState("");
+  const [showReportDialog, setShowReportDialog] = useState(false);
   const { toast } = useToast();
   
   const { data: comments = [] } = useQuery<Comment[]>({
@@ -95,9 +97,20 @@ export function PostItem({ post }: PostItemProps) {
               </p>
             </div>
           </div>
-          <button className="text-gray-400 hover:text-gray-600">
-            <MoreHorizontal />
-          </button>
+          <div className="relative">
+            <button 
+              className="text-gray-400 hover:text-gray-600"
+              onClick={() => setShowReportDialog(true)}
+            >
+              <MoreHorizontal />
+            </button>
+            <ReportDialog
+              isOpen={showReportDialog}
+              onClose={() => setShowReportDialog(false)}
+              postId={post.id}
+              contentType="post"
+            />
+          </div>
         </div>
         <div className="mb-4">
           <p className="text-gray-800">{post.content}</p>

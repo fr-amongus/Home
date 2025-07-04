@@ -1,0 +1,17 @@
+
+{
+  "name": "Option+",
+  "description": "Gestionnaire de paramètres pour applications homebrew",
+  "author": "RiiConnect24",
+  "version": "1.0.0",
+  "category": "system",
+  "compatibility": {
+    "luma3ds": ">=10.3.0",
+    "requires_kernel_access": true
+  },
+  "permissions": [
+    "fs_access",
+    "system_settings",
+    "network"
+  ]
+}
