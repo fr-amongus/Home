@@ -1,214 +1,361 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
+import { Footer } from "@/components/layout/footer";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Users, Tv } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/hooks/use-language";
+import { ChevronLeft, Users, Tv, Home } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuth } from "@/hooks/use-auth";
 
-const loginSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
+// Schéma de validation pour l'inscription
 const registerSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  confirmPassword: z.string().min(6, "Confirm password must be at least 6 characters"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
+  username: z.string().min(3, "Le nom d'utilisateur doit comporter au moins 3 caractères").max(20, "Le nom d'utilisateur ne peut pas dépasser 20 caractères"),
+  email: z.string().email("Veuillez entrer une adresse email valide"),
+  password: z.string().min(8, "Le mot de passe doit comporter au moins 8 caractères"),
+  confirmPassword: z.string()
+}).refine(data => data.password === data.confirmPassword, {
+  message: "Les mots de passe ne correspondent pas",
+  path: ["confirmPassword"]
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+// Schéma de validation pour la connexion
+const loginSchema = z.object({
+  username: z.string().min(1, "Veuillez entrer votre nom d'utilisateur"),
+  password: z.string().min(1, "Veuillez entrer votre mot de passe")
+});
+
 type RegisterFormValues = z.infer<typeof registerSchema>;
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function AuthPage() {
-  const [activeTab, setActiveTab] = useState("login");
-  const { user, loginMutation, registerMutation } = useAuth();
-  const [, setLocation] = useLocation();
+  const [location, navigate] = useLocation();
+  const { toast } = useToast();
+  const { t, language, setLanguage } = useLanguage();
+  const { user } = useAuth();
   
-  const loginForm = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      username: "",
-      password: "",
-    },
-  });
+  // Rediriger si déjà connecté
+  if (user) {
+    navigate("/");
+    return null;
+  }
   
+  // Langues disponibles
+  const languages = [
+    { code: "fr", name: "Français" },
+    { code: "en", name: "English" },
+    { code: "es", name: "Español" },
+    { code: "de", name: "Deutsch" },
+    { code: "ja", name: "日本語" }
+  ];
+  
+  // Formulaire d'inscription
   const registerForm = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       username: "",
+      email: "",
       password: "",
-      confirmPassword: "",
-    },
+      confirmPassword: ""
+    }
   });
   
-  useEffect(() => {
-    if (user) {
-      setLocation("/");
+  // Formulaire de connexion
+  const loginForm = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: "",
+      password: ""
     }
-  }, [user, setLocation]);
+  });
   
+  // Mutation pour l'inscription
+  const registerMutation = useMutation({
+    mutationFn: async (data: Omit<RegisterFormValues, "confirmPassword">) => {
+      const res = await apiRequest("POST", "/api/register", data);
+      return res.json();
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData(["/api/user"], user);
+      toast({
+        title: "Compte créé",
+        description: "Votre compte a été créé avec succès. Bienvenue !",
+      });
+      navigate("/");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erreur d'inscription",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Mutation pour la connexion
+  const loginMutation = useMutation({
+    mutationFn: async (data: LoginFormValues) => {
+      const res = await apiRequest("POST", "/api/login", data);
+      return res.json();
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData(["/api/user"], user);
+      toast({
+        title: "Connexion réussie",
+        description: "Vous êtes maintenant connecté.",
+      });
+      navigate("/");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erreur de connexion",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Soumission du formulaire d'inscription
+  const onRegisterSubmit = (values: RegisterFormValues) => {
+    const { confirmPassword, ...registerData } = values;
+    registerMutation.mutate(registerData);
+  };
+  
+  // Soumission du formulaire de connexion
   const onLoginSubmit = (values: LoginFormValues) => {
     loginMutation.mutate(values);
   };
   
-  const onRegisterSubmit = (values: RegisterFormValues) => {
-    const { confirmPassword, ...userData } = values;
-    registerMutation.mutate(userData);
-  };
-
   return (
-    <div className="min-h-screen bg-[#F0F0F0] flex flex-col md:flex-row items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <Card className="shadow-lg">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold text-primary">home.wiiu.com</CardTitle>
-            <CardDescription>Sign in to access your Nintendo-inspired experience</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="login" value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid grid-cols-2 mb-6">
-                <TabsTrigger value="login">Sign In</TabsTrigger>
-                <TabsTrigger value="register">Register</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="login">
-                <Form {...loginForm}>
-                  <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-                    <FormField
-                      control={loginForm.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter your username" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={loginForm.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="Enter your password" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <Button 
-                      type="submit" 
-                      className="w-full nintendo-button bg-primary hover:bg-red-600 text-white"
-                      disabled={loginMutation.isPending}
-                    >
-                      {loginMutation.isPending ? "Signing in..." : "Sign In"}
-                    </Button>
-                  </form>
-                </Form>
-              </TabsContent>
-              
-              <TabsContent value="register">
-                <Form {...registerForm}>
-                  <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
-                    <FormField
-                      control={registerForm.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Choose a username" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={registerForm.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="Choose a password" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={registerForm.control}
-                      name="confirmPassword"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Confirm Password</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="Confirm your password" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <Button 
-                      type="submit" 
-                      className="w-full nintendo-button bg-primary hover:bg-red-600 text-white"
-                      disabled={registerMutation.isPending}
-                    >
-                      {registerMutation.isPending ? "Creating account..." : "Create Account"}
-                    </Button>
-                  </form>
-                </Form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </div>
-      
-      <div className="w-full max-w-md mt-8 md:mt-0 md:ml-8 text-center md:text-left">
-        <h1 className="text-4xl font-bold text-[#333333] mb-4">Welcome to home.wiiu.com</h1>
-        <p className="text-gray-600 mb-6">Your Nintendo-inspired platform for gaming communities and entertainment.</p>
-        
-        <div className="flex flex-col space-y-4">
-          <div className="flex items-center">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center mr-3">
-              <Users className="text-white" />
-            </div>
-            <div>
-              <h2 className="font-bold text-[#333333]">Riiverse</h2>
-              <p className="text-gray-600 text-sm">Connect with gamers worldwide</p>
+    <div className="min-h-screen flex flex-col bg-[#f0f0f0]">
+      <header className="bg-white py-4 shadow-sm">
+        <div className="container mx-auto px-4 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate("/")}
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <div className="flex items-center">
+              <div className="w-8 h-8 rounded-xl bg-gray-600 flex items-center justify-center mr-2">
+                <Home className="text-white h-4 w-4" />
+              </div>
+              <h1 className="text-xl font-bold">home.wiiu.com</h1>
             </div>
           </div>
           
           <div className="flex items-center">
-            <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center mr-3">
-              <Tv className="text-white" />
-            </div>
-            <div>
-              <h2 className="font-bold text-[#333333]">TVii+</h2>
-              <p className="text-gray-600 text-sm">Discover gaming content and shows</p>
+            <Select value={language} onValueChange={setLanguage}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Langue" />
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((lang) => (
+                  <SelectItem key={lang.code} value={lang.code}>
+                    {lang.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </header>
+      
+      <main className="container mx-auto py-12 px-4 flex-grow flex flex-col items-center justify-center">
+        <div className="max-w-5xl w-full mx-auto grid md:grid-cols-2 gap-8">
+          <Card className="shadow-lg border-0">
+            <CardHeader className="bg-gradient-to-r from-primary to-secondary text-white rounded-t-lg pb-4">
+              <CardTitle className="text-2xl">Compte home.wiiu.com</CardTitle>
+              <CardDescription className="text-white opacity-90">
+                Un seul compte pour accéder à tous vos services : Riiverse, TVii+ et plus encore.
+              </CardDescription>
+            </CardHeader>
+            
+            <CardContent className="pt-6">
+              <Tabs defaultValue="login" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-6">
+                  <TabsTrigger value="login">Connexion</TabsTrigger>
+                  <TabsTrigger value="register">Inscription</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="login">
+                  <Form {...loginForm}>
+                    <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                      <FormField
+                        control={loginForm.control}
+                        name="username"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nom d'utilisateur</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Entrez votre nom d'utilisateur" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={loginForm.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Mot de passe</FormLabel>
+                            <FormControl>
+                              <Input type="password" placeholder="Entrez votre mot de passe" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <Button 
+                        type="submit" 
+                        className="w-full bg-gradient-to-r from-primary to-secondary hover:from-red-600 hover:to-blue-600"
+                        disabled={loginMutation.isPending}
+                      >
+                        {loginMutation.isPending ? "Connexion en cours..." : "Se connecter"}
+                      </Button>
+                    </form>
+                  </Form>
+                </TabsContent>
+                
+                <TabsContent value="register">
+                  <Form {...registerForm}>
+                    <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                      <FormField
+                        control={registerForm.control}
+                        name="username"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nom d'utilisateur</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Choisissez un nom d'utilisateur" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={registerForm.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input type="email" placeholder="Entrez votre adresse email" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={registerForm.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Mot de passe</FormLabel>
+                            <FormControl>
+                              <Input type="password" placeholder="Choisissez un mot de passe" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={registerForm.control}
+                        name="confirmPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Confirmer le mot de passe</FormLabel>
+                            <FormControl>
+                              <Input type="password" placeholder="Confirmez votre mot de passe" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <Button 
+                        type="submit" 
+                        className="w-full bg-gradient-to-r from-primary to-secondary hover:from-red-600 hover:to-blue-600"
+                        disabled={registerMutation.isPending}
+                      >
+                        {registerMutation.isPending ? "Inscription en cours..." : "S'inscrire"}
+                      </Button>
+                    </form>
+                  </Form>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+            
+            <CardFooter className="flex flex-col space-y-4 pt-0">
+              <div className="w-full border-t my-2"></div>
+              <p className="text-sm text-gray-500 text-center">
+                En vous inscrivant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité.
+              </p>
+            </CardFooter>
+          </Card>
+          
+          <div className="hidden md:flex flex-col justify-center">
+            <div className="space-y-6">
+              <h2 className="text-3xl font-bold text-gray-800">Vos services home.wiiu.com</h2>
+              
+              <div className="grid gap-4">
+                <Card className="border-l-4 border-l-primary">
+                  <CardContent className="p-4 flex items-center">
+                    <Users className="h-8 w-8 text-primary mr-3" />
+                    <div>
+                      <h3 className="font-bold">Riiverse</h3>
+                      <p className="text-gray-600 text-sm">Votre Miiverse remasterisé avec dessins Wii U et support 3DS</p>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="border-l-4 border-l-secondary">
+                  <CardContent className="p-4 flex items-center">
+                    <Tv className="h-8 w-8 text-secondary mr-3" />
+                    <div>
+                      <h3 className="font-bold">TVii+</h3>
+                      <p className="text-gray-600 text-sm">Centre de divertissement avec streaming légal et gratuit</p>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="border-l-4 border-l-green-500">
+                  <CardContent className="p-4">
+                    <h3 className="font-bold text-green-600">Plus de services à venir</h3>
+                    <p className="text-gray-600 text-sm">Discord Wii U et d'autres fonctionnalités seront bientôt disponibles</p>
+                  </CardContent>
+                </Card>
+              </div>
+              
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h4 className="font-bold text-blue-800 mb-2">Un seul compte, tous vos services</h4>
+                <p className="text-blue-700 text-sm">
+                  Plus besoin de gérer plusieurs comptes ! Votre compte home.wiiu.com vous donne accès à tous nos services.
+                </p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
+      
+      <Footer />
     </div>
   );
 }

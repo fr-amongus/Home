@@ -21,31 +21,71 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F0F0F0]">
-      <header className="bg-white py-4 shadow-sm">
-        <div className="container mx-auto px-4 flex justify-between items-center">
-          <img 
-            src="/logo.png" 
-            alt="Wii U Logo" 
-            className="h-12"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.src = "https://via.placeholder.com/120x40?text=Wii+U";
-            }}
-          />
+      <header className="bg-white py-6 shadow-sm">
+        <div className="container mx-auto px-4">
+          <div className="flex justify-between items-center mb-4">
+            {/* Logo Home officiel */}
+            <div className="flex items-center space-x-3">
+              <div className="w-12 h-12 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center">
+                <div className="w-10 h-10 relative">
+                  {/* Yeux */}
+                  <div className="absolute top-2.5 left-2 w-1.5 h-1.5 bg-black rounded-full"></div>
+                  <div className="absolute top-2.5 right-2 w-1.5 h-1.5 bg-black rounded-full"></div>
+                  {/* Sourire */}
+                  <div className="absolute bottom-2.5 left-2.5 w-5 h-1.5 border-b-2 border-black rounded-b-full"></div>
+                </div>
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-800">home.wiiu.com</h1>
+                <p className="text-sm text-gray-600">Un compte unique pour tout l'écosystème Nintendo</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Langue" />
+                </SelectTrigger>
+                <SelectContent>
+                  {languages.map((lang) => (
+                    <SelectItem key={lang.code} value={lang.code}>
+                      {lang.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Link href="/auth">
+                <Button>Se connecter / S'inscrire</Button>
+              </Link>
+            </div>
+          </div>
           
-          <div className="flex items-center">
-            <Select value={language} onValueChange={setLanguage}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Langue" />
-              </SelectTrigger>
-              <SelectContent>
-                {languages.map((lang) => (
-                  <SelectItem key={lang.code} value={lang.code}>
-                    {lang.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {/* Barre de raccourcis */}
+          <div className="flex gap-4 pt-4 border-t border-gray-100">
+            <Link href="/riiverse">
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-red-600 rounded"></div>
+                Riiverse
+              </Button>
+            </Link>
+            <Link href="/tvii">
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-purple-600 rounded"></div>
+                TVii+
+              </Button>
+            </Link>
+            <Link href="/wiiu">
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-blue-600 rounded"></div>
+                Wii U Apps
+              </Button>
+            </Link>
+            <Link href="/3ds">
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-cyan-600 rounded"></div>
+                3DS Apps
+              </Button>
+            </Link>
           </div>
         </div>
       </header>
