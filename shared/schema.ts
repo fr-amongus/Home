@@ -11,6 +11,7 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   profilePicture: text("profile_picture"),
   language: varchar("language", { length: 5 }).default("fr").notNull(), // Default to French
+  role: varchar("role", { length: 20 }).default("user").notNull(), // user, admin
   warningCount: integer("warning_count").default(0).notNull(),
   isBanned: boolean("is_banned").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
