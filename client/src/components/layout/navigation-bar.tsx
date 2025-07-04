@@ -16,22 +16,20 @@ export function NavigationBar() {
   return (
     <nav className="bg-white shadow-md p-4">
       <div className="container mx-auto flex justify-between items-center">
-        <div className="flex items-center space-x-3">
-          {/* Logo Home officiel - visage minimaliste */}
-          <div className="w-10 h-10 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center">
-            <div className="w-8 h-8 relative">
-              {/* Yeux */}
-              <div className="absolute top-2 left-1.5 w-1 h-1 bg-black rounded-full"></div>
-              <div className="absolute top-2 right-1.5 w-1 h-1 bg-black rounded-full"></div>
-              {/* Sourire */}
-              <div className="absolute bottom-2 left-2 w-4 h-1 border-b-2 border-black rounded-b-full"></div>
-            </div>
+        <Link href="/" className="flex items-center space-x-3">
+          {/* Logo Home officiel */}
+          <div className="w-10 h-10 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden">
+            <img 
+              src="/home-logo-official.jpg" 
+              alt="Home Logo" 
+              className="w-8 h-8 object-contain"
+            />
           </div>
           <div>
             <span className="font-bold text-xl text-[#333333]">home.wiiu.com</span>
             <div className="text-xs text-gray-500">Compte unique pour tout l'écosystème</div>
           </div>
-        </div>
+        </Link>
         
         <div className="hidden md:flex space-x-6">
           <Link href="/" className="text-[#333333] hover:text-primary transition-colors">Accueil</Link>

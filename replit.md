@@ -110,6 +110,9 @@ This is a full-stack web application inspired by Nintendo's Wii U social platfor
 ```
 Changelog:
 - July 04, 2025. Initial setup
+- July 04, 2025. Added console-specific pages (Wii U, 3DS, Wii) with official logos
+- July 04, 2025. Integrated official Home logo (minimalist face design)
+- July 04, 2025. Updated navigation for unified account system
 ```
 
 ## User Preferences

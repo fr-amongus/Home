@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/hooks/use-language";
-import { Download, ExternalLink, Users, Radio, Gamepad2, Trophy, Music } from "lucide-react";
+import { Download, ExternalLink, Users, Radio, Gamepad2, Trophy, Music, Settings } from "lucide-react";
 
 export default function ThreeDSPage() {
   const { t } = useLanguage();
@@ -36,6 +36,15 @@ export default function ThreeDSPage() {
       downloadUrl: "https://home.wiiu.com/download/3dscore",
       status: "Bientôt",
       category: "Jeux"
+    },
+    {
+      name: "Option+",
+      description: "Centre de contrôle universel pour gérer toutes les applications de l'écosystème home.wiiu.com",
+      icon: Settings,
+      color: "bg-slate-600",
+      downloadUrl: "https://home.wiiu.com/download/option-plus-3ds",
+      status: "Bientôt",
+      category: "Système"
     }
   ];
 

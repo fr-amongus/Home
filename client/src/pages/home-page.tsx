@@ -26,14 +26,12 @@ export default function HomePage() {
           <div className="flex justify-between items-center mb-4">
             {/* Logo Home officiel */}
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center">
-                <div className="w-10 h-10 relative">
-                  {/* Yeux */}
-                  <div className="absolute top-2.5 left-2 w-1.5 h-1.5 bg-black rounded-full"></div>
-                  <div className="absolute top-2.5 right-2 w-1.5 h-1.5 bg-black rounded-full"></div>
-                  {/* Sourire */}
-                  <div className="absolute bottom-2.5 left-2.5 w-5 h-1.5 border-b-2 border-black rounded-b-full"></div>
-                </div>
+              <div className="w-16 h-16 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden">
+                <img 
+                  src="/home-logo-official.jpg" 
+                  alt="Home Logo" 
+                  className="w-14 h-14 object-contain"
+                />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">home.wiiu.com</h1>
@@ -90,12 +88,150 @@ export default function HomePage() {
         </div>
       </header>
       
-      <main className="container mx-auto py-12 px-4 flex-grow">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">home.wiiu.com</h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            {t("home.portal.description", "Bienvenue sur le portail d'accès aux services Wii U. Choisissez l'application que vous souhaitez utiliser.")}
+      <main className="container mx-auto py-8 px-4 flex-grow">
+        {/* Section principale */}
+        <div className="text-center mb-16">
+          <h1 className="text-4xl font-bold mb-6">Écosystème home.wiiu.com</h1>
+          <p className="text-xl text-gray-600 max-w-4xl mx-auto mb-8">
+            Un compte unique pour accéder à tout l'écosystème Nintendo : Riiverse, TVii+, et toutes les applications pour Wii U, 3DS et Wii.
           </p>
+          
+          {/* Boutons de connexion centrés */}
+          <div className="flex justify-center gap-4 mb-12">
+            <Link href="/auth">
+              <Button size="lg" className="bg-blue-600 hover:bg-blue-700 px-8">
+                Se connecter / S'inscrire
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Grille des applications avec vrais logos */}
+        <div className="mb-16">
+          <h2 className="text-2xl font-bold text-center mb-8">Applications Disponibles</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6 max-w-6xl mx-auto">
+            
+            {/* Riiverse */}
+            <Link href="/riiverse">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
+                    <img src="/riiverse-logo.png" alt="Riiverse" className="w-14 h-14 object-contain" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Riiverse</h4>
+                  <p className="text-xs text-gray-600">Réseau social</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* TVii+ */}
+            <Link href="/tvii">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-purple-600 flex items-center justify-center">
+                    <Tv className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">TVii+</h4>
+                  <p className="text-xs text-gray-600">Streaming</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Radio U */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
+                    <img src="/radio-u-logo.png" alt="Radio U" className="w-14 h-14 object-contain" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Radio U</h4>
+                  <p className="text-xs text-gray-600">Wii U</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 3D Radio S */}
+            <Link href="/3ds">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
+                    <img src="/3d-radio-s-logo.png" alt="3D Radio S" className="w-14 h-14 object-contain" />
+                  </div>
+                  <h4 className="font-semibold text-sm">3D Radio S</h4>
+                  <p className="text-xs text-gray-600">3DS</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Chat X */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
+                    <img src="/chat-x-logo.png" alt="Chat X" className="w-14 h-14 object-contain" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Chat X</h4>
+                  <p className="text-xs text-gray-600">Wii U</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home Mail */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
+                    <img src="/mail-wiiu-logo.png" alt="Home Mail" className="w-14 h-14 object-contain" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home Mail</h4>
+                  <p className="text-xs text-gray-600">Wii U</p>
+                </CardContent>
+              </Card>
+            </Link>
+          </div>
+        </div>
+
+        {/* Section consoles */}
+        <div className="mb-16">
+          <h2 className="text-2xl font-bold text-center mb-8">Applications par Console</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+            
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-600 flex items-center justify-center">
+                    <span className="text-white font-bold text-lg">Wii U</span>
+                  </div>
+                  <h3 className="text-xl font-bold mb-2">Nintendo Wii U</h3>
+                  <p className="text-gray-600">13 applications disponibles</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/3ds">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-cyan-600 flex items-center justify-center">
+                    <span className="text-white font-bold text-lg">3DS</span>
+                  </div>
+                  <h3 className="text-xl font-bold mb-2">Nintendo 3DS</h3>
+                  <p className="text-gray-600">4 applications disponibles</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/wii">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gray-500 flex items-center justify-center">
+                    <span className="text-white font-bold text-lg">Wii</span>
+                  </div>
+                  <h3 className="text-xl font-bold mb-2">Nintendo Wii</h3>
+                  <p className="text-gray-600">4 applications disponibles</p>
+                </CardContent>
+              </Card>
+            </Link>
+          </div>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 max-w-5xl mx-auto">
