@@ -108,7 +108,7 @@ export default function WiiUPage() {
     },
     {
       name: "Option+",
-      description: "Paramètres avancés et personnalisation",
+      description: "Centre de contrôle universel pour gérer toutes les applications de l'écosystème home.wiiu.com",
       icon: Settings,
       color: "bg-slate-600",
       downloadUrl: "https://home.wiiu.com/download/option-plus",

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/hooks/use-language";
-import { Download, ExternalLink, Users, Mail, Gamepad2, Zap, Wifi } from "lucide-react";
+import { Download, ExternalLink, Users, Mail, Gamepad2, Zap, Wifi, Settings } from "lucide-react";
 
 export default function WiiPage() {
   const { t } = useLanguage();
@@ -36,6 +36,15 @@ export default function WiiPage() {
       downloadUrl: "https://home.wiiu.com/download/degats-zone",
       status: "Bientôt",
       category: "Jeux"
+    },
+    {
+      name: "Option+",
+      description: "Centre de contrôle universel pour gérer toutes les applications de l'écosystème home.wiiu.com",
+      icon: Settings,
+      color: "bg-slate-600",
+      downloadUrl: "https://home.wiiu.com/download/option-plus-wii",
+      status: "Bientôt",
+      category: "Système"
     }
   ];
 
