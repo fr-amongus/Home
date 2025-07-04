@@ -35,7 +35,7 @@ export default function HomePage() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">home.general.com</h1>
-                <p className="text-sm text-gray-600">Un compte unique pour tout l'écosystème Nintendo</p>
+                <p className="text-sm text-gray-600">Un compte unique pour tout l'écosystème home</p>
               </div>
             </div>
             
@@ -93,7 +93,7 @@ export default function HomePage() {
         <div className="text-center mb-16">
           <h1 className="text-4xl font-bold mb-6">Écosystème home.general.com</h1>
           <p className="text-xl text-gray-600 max-w-4xl mx-auto mb-8">
-            Un compte unique pour accéder à tout l'écosystème Nintendo : Riiverse, TVii+, et toutes les applications pour Wii U, 3DS et Wii.
+            Un compte unique pour accéder à tout l'écosystème home : Riiverse, TVii+, et toutes les applications pour Wii U, 3DS et Wii.
           </p>
           
           {/* Boutons de connexion centrés */}
