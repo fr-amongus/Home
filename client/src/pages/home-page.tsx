@@ -1,7 +1,7 @@
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Tv, Download, Info } from "lucide-react";
+import { Users, Tv, Download, Info, Mail, Newspaper, Settings, Gamepad, Radio, Sun, Activity, FileText, Trophy, Search, Camera, Youtube } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { Link, useLocation } from "wouter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -106,11 +106,12 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Grille des applications avec vrais logos */}
+        {/* Grille des applications complète */}
         <div className="mb-16">
-          <h2 className="text-2xl font-bold text-center mb-8">Applications Disponibles</h2>
+          <h2 className="text-2xl font-bold text-center mb-8">Écosystème complet - 17 Applications</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6 max-w-6xl mx-auto">
             
+            {/* Services principaux */}
             {/* Riiverse */}
             <Link href="/riiverse">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
@@ -119,7 +120,7 @@ export default function HomePage() {
                     <img src="/riiverse-logo.png" alt="Riiverse" className="w-14 h-14 object-contain" />
                   </div>
                   <h4 className="font-semibold text-sm">Riiverse</h4>
-                  <p className="text-xs text-gray-600">Réseau social</p>
+                  <p className="text-xs text-gray-600">Social gaming</p>
                 </CardContent>
               </Card>
             </Link>
@@ -137,6 +138,123 @@ export default function HomePage() {
               </Card>
             </Link>
 
+            {/* Home Mail */}
+            <Link href="/home-mail">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-blue-600 flex items-center justify-center">
+                    <Mail className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home Mail</h4>
+                  <p className="text-xs text-gray-600">Email</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home News */}
+            <Link href="/home-news">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-green-600 flex items-center justify-center">
+                    <Newspaper className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home News</h4>
+                  <p className="text-xs text-gray-600">Actualités</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Option+ */}
+            <Link href="/option-plus">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-slate-600 flex items-center justify-center">
+                    <Settings className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Option+</h4>
+                  <p className="text-xs text-gray-600">Centre de contrôle</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home Weather */}
+            <Link href="/home-weather">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-yellow-500 flex items-center justify-center">
+                    <Sun className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home Weather</h4>
+                  <p className="text-xs text-gray-600">Météo</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home ChatX */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
+                    <img src="/chat-x-logo.png" alt="Chat X" className="w-14 h-14 object-contain" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home ChatX</h4>
+                  <p className="text-xs text-gray-600">Discord compatible</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home Sensor */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-teal-600 flex items-center justify-center">
+                    <Activity className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home Sensor</h4>
+                  <p className="text-xs text-gray-600">Capteurs</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home Backup */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-indigo-600 flex items-center justify-center">
+                    <FileText className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home Backup</h4>
+                  <p className="text-xs text-gray-600">Sauvegarde</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home-GPT */}
+            <Link href="/home-gpt">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-emerald-600 flex items-center justify-center">
+                    <Search className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home-GPT</h4>
+                  <p className="text-xs text-gray-600">IA assistant</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Home Tester */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-pink-600 flex items-center justify-center">
+                    <Gamepad className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Home Tester</h4>
+                  <p className="text-xs text-gray-600">Tests hardware</p>
+                </CardContent>
+              </Card>
+            </Link>
+
             {/* Radio U */}
             <Link href="/wiiu">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
@@ -145,7 +263,7 @@ export default function HomePage() {
                     <img src="/radio-u-logo.png" alt="Radio U" className="w-14 h-14 object-contain" />
                   </div>
                   <h4 className="font-semibold text-sm">Radio U</h4>
-                  <p className="text-xs text-gray-600">Wii U</p>
+                  <p className="text-xs text-gray-600">Radio Wii U</p>
                 </CardContent>
               </Card>
             </Link>
@@ -158,33 +276,59 @@ export default function HomePage() {
                     <img src="/3d-radio-s-logo.png" alt="3D Radio S" className="w-14 h-14 object-contain" />
                   </div>
                   <h4 className="font-semibold text-sm">3D Radio S</h4>
-                  <p className="text-xs text-gray-600">3DS</p>
+                  <p className="text-xs text-gray-600">Radio 3DS</p>
                 </CardContent>
               </Card>
             </Link>
 
-            {/* Chat X */}
+            {/* Dégâts de zone */}
             <Link href="/wiiu">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
-                    <img src="/chat-x-logo.png" alt="Chat X" className="w-14 h-14 object-contain" />
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-red-600 flex items-center justify-center">
+                    <Camera className="w-10 h-10 text-white" />
                   </div>
-                  <h4 className="font-semibold text-sm">Chat X</h4>
-                  <p className="text-xs text-gray-600">Wii U</p>
+                  <h4 className="font-semibold text-sm">Dégâts de zone</h4>
+                  <p className="text-xs text-gray-600">Capture photo</p>
                 </CardContent>
               </Card>
             </Link>
 
-            {/* Home Mail */}
+            {/* Mii Moto */}
             <Link href="/wiiu">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
-                    <img src="/mail-wiiu-logo.png" alt="Home Mail" className="w-14 h-14 object-contain" />
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-orange-600 flex items-center justify-center">
+                    <Users className="w-10 h-10 text-white" />
                   </div>
-                  <h4 className="font-semibold text-sm">Home Mail</h4>
-                  <p className="text-xs text-gray-600">Wii U</p>
+                  <h4 className="font-semibold text-sm">Mii Moto</h4>
+                  <p className="text-xs text-gray-600">Avatars Mii</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Ur Trophy */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-amber-600 flex items-center justify-center">
+                    <Trophy className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Ur Trophy</h4>
+                  <p className="text-xs text-gray-600">Récompenses</p>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* Give Mii The Real YouTube */}
+            <Link href="/wiiu">
+              <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
+                <CardContent className="p-4 text-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-red-500 flex items-center justify-center">
+                    <Youtube className="w-10 h-10 text-white" />
+                  </div>
+                  <h4 className="font-semibold text-sm">Give Mii YouTube</h4>
+                  <p className="text-xs text-gray-600">YouTube pour Wii U</p>
                 </CardContent>
               </Card>
             </Link>
