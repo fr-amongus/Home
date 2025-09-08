@@ -13,6 +13,9 @@ import ProfilePage from "@/pages/profile-page";
 import WiiUPage from "@/pages/wiiu-page";
 import ThreeDSPage from "@/pages/3ds-page";
 import WiiPage from "@/pages/wii-page";
+import HomeMailPage from "@/pages/home-mail-page";
+import HomeNewsPage from "@/pages/home-news-page";
+import OptionPlusPage from "@/pages/option-plus-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
@@ -29,6 +32,9 @@ function Router() {
       <Route path="/riiverse" component={RiiversePage} />
       <Route path="/tvii" component={TviiPage} />
       <Route path="/discord" component={DiscordPage} />
+      <Route path="/home-mail" component={HomeMailPage} />
+      <Route path="/home-news" component={HomeNewsPage} />
+      <Route path="/option-plus" component={OptionPlusPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
