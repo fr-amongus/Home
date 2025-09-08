@@ -16,6 +16,8 @@ import WiiPage from "@/pages/wii-page";
 import HomeMailPage from "@/pages/home-mail-page";
 import HomeNewsPage from "@/pages/home-news-page";
 import OptionPlusPage from "@/pages/option-plus-page";
+import HomeWeatherPage from "@/pages/home-weather-page";
+import HomeGPTPage from "@/pages/home-gpt-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
@@ -35,6 +37,8 @@ function Router() {
       <Route path="/home-mail" component={HomeMailPage} />
       <Route path="/home-news" component={HomeNewsPage} />
       <Route path="/option-plus" component={OptionPlusPage} />
+      <Route path="/home-weather" component={HomeWeatherPage} />
+      <Route path="/home-gpt" component={HomeGPTPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
