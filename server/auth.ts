@@ -8,6 +8,14 @@ import { body, validationResult } from "express-validator";
 import { storage } from "./storage";
 import { User as SelectUser, insertUserSchema, loginSchema } from "@shared/schema";
 import { z } from "zod";
+import { 
+  getClientIP, 
+  isIPLocked, 
+  recordFailedAttempt, 
+  clearFailedAttempts, 
+  getRemainingLockoutTime,
+  sanitizeInput 
+} from "./security";
 
 declare global {
   namespace Express {
@@ -106,7 +114,7 @@ export function setupAuth(app: Express) {
         }
 
         // Check for existing email
-        const existingEmail = await storage.getUserByEmail?.(validatedData.email);
+        const existingEmail = await storage.getUserByEmail(validatedData.email);
         if (existingEmail) {
           return res.status(400).json({ error: "Cette adresse email est déjà utilisée" });
         }
@@ -134,9 +142,20 @@ export function setupAuth(app: Express) {
     body('password').trim(),
     (req, res, next) => {
       try {
+        const clientIP = getClientIP(req);
+        
+        // Check if IP is locked
+        if (isIPLocked(clientIP)) {
+          const remainingMinutes = getRemainingLockoutTime(clientIP);
+          return res.status(429).json({ 
+            error: `Compte temporairement verrouillé. Réessayez dans ${remainingMinutes} minute(s).`
+          });
+        }
+
         // Validate with Zod
         const validationResult = loginSchema.safeParse(req.body);
         if (!validationResult.success) {
+          recordFailedAttempt(clientIP);
           return res.status(400).json({ 
             error: "Données invalides",
             details: validationResult.error.errors
@@ -144,10 +163,18 @@ export function setupAuth(app: Express) {
         }
 
         passport.authenticate("local", (err, user, info) => {
-          if (err) return next(err);
+          if (err) {
+            recordFailedAttempt(clientIP);
+            return next(err);
+          }
+          
           if (!user) {
+            recordFailedAttempt(clientIP);
             return res.status(400).json({ error: info?.message || "Identifiants invalides" });
           }
+          
+          // Clear failed attempts on successful login
+          clearFailedAttempts(clientIP);
           
           req.login(user, (loginErr) => {
             if (loginErr) return next(loginErr);
