@@ -17,15 +17,60 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
+// Strong password validation schema
+const passwordSchema = z.string()
+  .min(8, "Le mot de passe doit contenir au moins 8 caractères")
+  .regex(/[A-Z]/, "Le mot de passe doit contenir au moins une majuscule")
+  .regex(/[a-z]/, "Le mot de passe doit contenir au moins une minuscule")
+  .regex(/[0-9]/, "Le mot de passe doit contenir au moins un chiffre")
+  .regex(/[^A-Za-z0-9]/, "Le mot de passe doit contenir au moins un caractère spécial");
+
+export const insertUserSchema = createInsertSchema(users, {
+  username: (schema) => schema
+    .min(3, "Le nom d'utilisateur doit contenir au moins 3 caractères")
+    .max(20, "Le nom d'utilisateur ne peut pas dépasser 20 caractères")
+    .regex(/^[a-zA-Z0-9_-]+$/, "Le nom d'utilisateur ne peut contenir que des lettres, chiffres, tirets et underscores"),
+  email: (schema) => schema
+    .email("Format d'email invalide")
+    .max(100, "L'email ne peut pas dépasser 100 caractères"),
+  password: () => passwordSchema,
+  language: (schema) => schema
+    .regex(/^[a-z]{2}$/, "La langue doit être un code à 2 lettres (ex: fr, en)")
+}).pick({
   username: true,
   email: true,
   password: true,
   language: true,
 });
 
+// Login validation schema
+export const loginSchema = z.object({
+  username: z.string()
+    .min(1, "Le nom d'utilisateur est requis")
+    .max(20, "Le nom d'utilisateur ne peut pas dépasser 20 caractères"),
+  password: z.string()
+    .min(1, "Le mot de passe est requis")
+    .max(200, "Le mot de passe ne peut pas dépasser 200 caractères")
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Login attempts tracking for security
+export const loginAttempts = pgTable("login_attempts", {
+  id: serial("id").primaryKey(),
+  ipAddress: text("ip_address").notNull(),
+  username: text("username"),
+  success: boolean("success").notNull(),
+  attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
+});
+
+export const insertLoginAttemptSchema = createInsertSchema(loginAttempts).omit({
+  id: true,
+  attemptedAt: true,
+});
+
+export type LoginAttempt = typeof loginAttempts.$inferSelect;
 
 // Communities (for Riiverse posts)
 export const communities = pgTable("communities", {

@@ -4,8 +4,10 @@ import { Express } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
+import { body, validationResult } from "express-validator";
 import { storage } from "./storage";
-import { User as SelectUser } from "@shared/schema";
+import { User as SelectUser, insertUserSchema, loginSchema } from "@shared/schema";
+import { z } from "zod";
 
 declare global {
   namespace Express {
@@ -30,13 +32,16 @@ async function comparePasswords(supplied: string, stored: string) {
 
 export function setupAuth(app: Express) {
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.SESSION_SECRET || "riiverse-session-secret",
+    secret: process.env.SESSION_SECRET || "riiverse-session-secret-change-me-in-production",
     resave: false,
     saveUninitialized: false,
     store: storage.sessionStore,
+    name: 'home.sid', // Custom session name for obfuscation
     cookie: {
       maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production", // HTTPS only in production
+      httpOnly: true, // Prevent XSS attacks
+      sameSite: process.env.NODE_ENV === "production" ? 'strict' : 'lax', // CSRF protection
     }
   };
 
@@ -74,43 +79,88 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/register", async (req, res, next) => {
-    try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
-      if (existingUser) {
-        return res.status(400).json({ error: "Username already exists" });
+  // Registration with strict validation
+  app.post("/api/register", 
+    // Sanitization middleware
+    body('username').trim().escape(),
+    body('email').trim().normalizeEmail(),
+    body('password').trim(),
+    body('language').trim().escape(),
+    async (req, res, next) => {
+      try {
+        // Validate with Zod
+        const validationResult = insertUserSchema.safeParse(req.body);
+        if (!validationResult.success) {
+          return res.status(400).json({ 
+            error: "Données invalides",
+            details: validationResult.error.errors
+          });
+        }
+
+        const validatedData = validationResult.data;
+
+        // Check for existing user
+        const existingUser = await storage.getUserByUsername(validatedData.username);
+        if (existingUser) {
+          return res.status(400).json({ error: "Ce nom d'utilisateur existe déjà" });
+        }
+
+        // Check for existing email
+        const existingEmail = await storage.getUserByEmail?.(validatedData.email);
+        if (existingEmail) {
+          return res.status(400).json({ error: "Cette adresse email est déjà utilisée" });
+        }
+
+        const user = await storage.createUser({
+          ...validatedData,
+          password: await hashPassword(validatedData.password),
+        });
+
+        req.login(user, (err) => {
+          if (err) return next(err);
+          const { password, ...userData } = user;
+          res.status(201).json(userData);
+        });
+      } catch (error) {
+        console.error("Registration error:", error);
+        res.status(500).json({ error: "Erreur lors de l'inscription" });
       }
-
-      const user = await storage.createUser({
-        ...req.body,
-        password: await hashPassword(req.body.password),
-      });
-
-      req.login(user, (err) => {
-        if (err) return next(err);
-        const { password, ...userData } = user;
-        res.status(201).json(userData);
-      });
-    } catch (error) {
-      console.error("Registration error:", error);
-      res.status(500).json({ error: "Registration failed" });
     }
-  });
+  );
 
-  app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
-      if (err) return next(err);
-      if (!user) {
-        return res.status(400).json({ error: info?.message || "Invalid credentials" });
+  app.post("/api/login",
+    // Sanitization middleware
+    body('username').trim().escape(),
+    body('password').trim(),
+    (req, res, next) => {
+      try {
+        // Validate with Zod
+        const validationResult = loginSchema.safeParse(req.body);
+        if (!validationResult.success) {
+          return res.status(400).json({ 
+            error: "Données invalides",
+            details: validationResult.error.errors
+          });
+        }
+
+        passport.authenticate("local", (err, user, info) => {
+          if (err) return next(err);
+          if (!user) {
+            return res.status(400).json({ error: info?.message || "Identifiants invalides" });
+          }
+          
+          req.login(user, (loginErr) => {
+            if (loginErr) return next(loginErr);
+            const { password, ...userData } = user;
+            res.status(200).json(userData);
+          });
+        })(req, res, next);
+      } catch (error) {
+        console.error("Login error:", error);
+        res.status(500).json({ error: "Erreur lors de la connexion" });
       }
-      
-      req.login(user, (loginErr) => {
-        if (loginErr) return next(loginErr);
-        const { password, ...userData } = user;
-        res.status(200).json(userData);
-      });
-    })(req, res, next);
-  });
+    }
+  );
 
   app.post("/api/logout", (req, res, next) => {
     req.logout((err) => {
