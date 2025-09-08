@@ -116,11 +116,11 @@ export default function HomePage() {
             <Link href="/riiverse">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
-                    <img src="/riiverse-logo.png" alt="Riiverse" className="w-14 h-14 object-contain" />
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-red-600 flex items-center justify-center">
+                    <Users className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">Riiverse</h4>
-                  <p className="text-xs text-gray-600">Social gaming</p>
+                  <p className="text-xs text-gray-600">Miiverse social</p>
                 </CardContent>
               </Card>
             </Link>
@@ -129,11 +129,11 @@ export default function HomePage() {
             <Link href="/tvii">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-purple-600 flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-blue-600 flex items-center justify-center">
                     <Tv className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">TVii+</h4>
-                  <p className="text-xs text-gray-600">Streaming</p>
+                  <p className="text-xs text-gray-600">TV connectée</p>
                 </CardContent>
               </Card>
             </Link>

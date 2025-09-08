@@ -51,8 +51,8 @@ export function FeaturedContent() {
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-6">
             <h3 className="text-white text-2xl font-bold">{featuredShow.title}</h3>
             <p className="text-gray-200">{featuredShow.description}</p>
-            <Button className="nintendo-button bg-secondary text-white px-6 py-2 mt-3 hover:bg-blue-600 transition-colors">
-              <Play className="mr-2 h-4 w-4" /> Watch Now
+            <Button className="nintendo-button bg-blue-600 text-white px-6 py-2 mt-3 hover:bg-blue-700 transition-colors">
+              <Play className="mr-2 h-4 w-4" /> Regarder
             </Button>
           </div>
         </div>

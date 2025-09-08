@@ -5,8 +5,9 @@ import { RiiverseHeader } from "@/components/riiverse/riiverse-header";
 import { RiiverseNavigation } from "@/components/riiverse/riiverse-navigation";
 import { PostCreation } from "@/components/riiverse/post-creation";
 import { PostsFeed } from "@/components/riiverse/posts-feed";
+import { RiiverseFeatures } from "@/components/riiverse/riiverse-features";
 
-type NavigationTab = 'all' | 'following' | 'popular' | 'game-specific' | 'official';
+type NavigationTab = 'all' | 'following' | 'popular' | 'game-specific' | 'official' | 'features';
 
 export default function RiiversePage() {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('all');
@@ -41,7 +42,11 @@ export default function RiiversePage() {
           {isCreatingPost && <PostCreation onPostCreated={handlePostCreated} />}
         </div>
         
-        <PostsFeed currentTab={currentTab} />
+        {currentTab === 'features' ? (
+          <RiiverseFeatures />
+        ) : (
+          <PostsFeed currentTab={currentTab} />
+        )}
       </main>
       
       <Footer />

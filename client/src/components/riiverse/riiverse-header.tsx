@@ -12,16 +12,19 @@ export function RiiverseHeader({ onNewPost }: RiiverseHeaderProps) {
       <CardContent className="p-0">
         <div className="flex justify-between items-center">
           <div className="flex items-center">
-            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center mr-4">
+            <div className="w-12 h-12 rounded-xl bg-red-600 flex items-center justify-center mr-4">
               <Users className="text-white text-xl" />
             </div>
-            <h1 className="text-3xl font-bold text-[#333333]">Riiverse</h1>
+            <div>
+              <h1 className="text-3xl font-bold text-[#333333]">Riiverse</h1>
+              <p className="text-sm text-gray-600">Réseau social Nintendo avec Mii</p>
+            </div>
           </div>
           <Button 
-            className="nintendo-button bg-primary text-white hover:bg-red-600 transition-colors"
+            className="nintendo-button bg-red-600 text-white hover:bg-red-700 transition-colors"
             onClick={onNewPost}
           >
-            <Plus className="mr-2 h-4 w-4" /> New Post
+            <Plus className="mr-2 h-4 w-4" /> Nouvelle Publication
           </Button>
         </div>
       </CardContent>
