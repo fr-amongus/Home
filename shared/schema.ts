@@ -17,13 +17,10 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Strong password validation schema
+// Simplified password validation schema for development
 const passwordSchema = z.string()
-  .min(8, "Le mot de passe doit contenir au moins 8 caractères")
-  .regex(/[A-Z]/, "Le mot de passe doit contenir au moins une majuscule")
-  .regex(/[a-z]/, "Le mot de passe doit contenir au moins une minuscule")
-  .regex(/[0-9]/, "Le mot de passe doit contenir au moins un chiffre")
-  .regex(/[^A-Za-z0-9]/, "Le mot de passe doit contenir au moins un caractère spécial");
+  .min(6, "Le mot de passe doit contenir au moins 6 caractères")
+  .max(200, "Le mot de passe ne peut pas dépasser 200 caractères");
 
 export const insertUserSchema = createInsertSchema(users, {
   username: (schema) => schema

@@ -16,8 +16,8 @@ async function seed() {
     console.log("Starting database seed...");
 
     // Check if we already have users to avoid duplicating data
-    const existingUsers = await db.select({ count: schema.users.id }).from(schema.users);
-    if (existingUsers[0].count > 0) {
+    const existingUsers = await db.select().from(schema.users);
+    if (existingUsers.length > 0) {
       console.log("Database already has data. Skipping seed...");
       return;
     }
@@ -26,44 +26,66 @@ async function seed() {
     console.log("Creating users...");
     const users = await db.insert(schema.users).values([
       {
+        username: "demo",
+        email: "demo@riiverse.com",
+        password: await hashPassword("demo123"),
+        language: "fr",
+        warningCount: 0,
+        isBanned: false,
+      },
+      {
         username: "Mario_Fan",
-        password: await hashPassword("password123"),
+        email: "mario.fan@riiverse.com",
+        password: await hashPassword("mario123"),
+        language: "fr",
         warningCount: 0,
         isBanned: false,
       },
       {
         username: "Luigi123",
-        password: await hashPassword("password123"),
+        email: "luigi123@riiverse.com",
+        password: await hashPassword("luigi123"),
+        language: "fr",
         warningCount: 1,
         isBanned: false,
       },
       {
         username: "PeachPrincess",
-        password: await hashPassword("password123"),
+        email: "peach.princess@riiverse.com",
+        password: await hashPassword("peach123"),
+        language: "fr",
         warningCount: 0,
         isBanned: false,
       },
       {
         username: "Toad83",
-        password: await hashPassword("password123"),
+        email: "toad83@riiverse.com",
+        password: await hashPassword("toad123"),
+        language: "fr",
         warningCount: 0,
         isBanned: false,
       },
       {
         username: "Yoshi_lover",
-        password: await hashPassword("password123"),
+        email: "yoshi.lover@riiverse.com",
+        password: await hashPassword("yoshi123"),
+        language: "fr",
         warningCount: 0,
         isBanned: false,
       },
       {
         username: "Bowser_King",
-        password: await hashPassword("password123"),
+        email: "bowser.king@riiverse.com",
+        password: await hashPassword("bowser123"),
+        language: "fr",
         warningCount: 1,
         isBanned: false,
       },
       {
         username: "GanondorfDark",
-        password: await hashPassword("password123"),
+        email: "ganondorf.dark@riiverse.com",
+        password: await hashPassword("ganondorf123"),
+        language: "fr",
         warningCount: 20,
         isBanned: true,
       }
