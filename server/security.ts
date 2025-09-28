@@ -180,7 +180,7 @@ export function isStrongPassword(password: string): { valid: boolean; errors: st
 export function cleanupExpiredLockouts(): void {
   const now = new Date();
   
-  for (const [ip, attempt] of failedLoginAttempts.entries()) {
+  for (const [ip, attempt] of Array.from(failedLoginAttempts.entries())) {
     if (attempt.lockedUntil && attempt.lockedUntil <= now) {
       failedLoginAttempts.delete(ip);
     }

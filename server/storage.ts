@@ -56,10 +56,16 @@ export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
   constructor() {
-    this.sessionStore = new PostgresSessionStore({ 
-      pool, 
-      createTableIfMissing: true 
-    });
+    try {
+      this.sessionStore = new PostgresSessionStore({ 
+        pool, 
+        createTableIfMissing: true 
+      });
+    } catch (error) {
+      console.warn('PostgreSQL session store failed, falling back to MemoryStore:', error);
+      // Fallback to MemoryStore for development
+      this.sessionStore = new session.MemoryStore();
+    }
   }
 
   // Auth methods
@@ -98,20 +104,17 @@ export class DatabaseStorage implements IStorage {
 
   // Posts methods
   async getPosts(tab: string = 'all'): Promise<Post[]> {
-    let query = db.select().from(posts);
-    
     // Apply filters based on tab
     if (tab !== 'all') {
       // This is a simplified example
       // In a real app, you'd implement proper filtering logic for each tab
       // Such as posts from followed users for 'following' tab
       // Or posts with most likes for 'popular' tab
+      return await db.select().from(posts).orderBy(desc(posts.createdAt));
     }
     
     // Order by newest first
-    query = query.orderBy(desc(posts.createdAt));
-    
-    return await query;
+    return await db.select().from(posts).orderBy(desc(posts.createdAt));
   }
 
   async getPostById(id: number): Promise<Post | undefined> {
@@ -121,7 +124,12 @@ export class DatabaseStorage implements IStorage {
 
   async createPost(postData: any): Promise<Post> {
     const validatedData = insertPostSchema.parse(postData);
-    const result = await db.insert(posts).values(validatedData).returning();
+    // Add required fields that are not in the insert schema
+    const insertData = {
+      ...validatedData,
+      userId: postData.userId // userId is required but omitted from insertPostSchema
+    };
+    const result = await db.insert(posts).values(insertData).returning();
     return result[0];
   }
 
@@ -135,7 +143,12 @@ export class DatabaseStorage implements IStorage {
 
   async createComment(commentData: any): Promise<Comment> {
     const validatedData = insertCommentSchema.parse(commentData);
-    const result = await db.insert(comments).values(validatedData).returning();
+    // Add required fields that are not in the insert schema
+    const insertData = {
+      ...validatedData,
+      userId: commentData.userId // userId is required but omitted from insertCommentSchema
+    };
+    const result = await db.insert(comments).values(insertData).returning();
     return result[0];
   }
 

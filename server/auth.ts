@@ -1,6 +1,6 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
+import { Express, Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
@@ -140,7 +140,7 @@ export function setupAuth(app: Express) {
     // Sanitization middleware
     body('username').trim().escape(),
     body('password').trim(),
-    (req, res, next) => {
+    (req: Request, res: Response, next: NextFunction) => {
       try {
         const clientIP = getClientIP(req);
         
@@ -162,7 +162,7 @@ export function setupAuth(app: Express) {
           });
         }
 
-        passport.authenticate("local", (err, user, info) => {
+        passport.authenticate("local", (err: any, user: SelectUser | false, info?: any) => {
           if (err) {
             recordFailedAttempt(clientIP);
             return next(err);
