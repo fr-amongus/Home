@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Post } from "@shared/schema";
 
-type NavigationTab = 'all' | 'following' | 'popular' | 'game-specific' | 'official';
+type NavigationTab = 'all' | 'following' | 'popular' | 'game-specific' | 'official' | 'features';
 
 interface PostsFeedProps {
   currentTab: NavigationTab;
@@ -12,7 +12,12 @@ interface PostsFeedProps {
 
 export function PostsFeed({ currentTab }: PostsFeedProps) {
   const { data: posts, isLoading, error } = useQuery<Post[]>({
-    queryKey: ["/api/posts", { tab: currentTab }],
+    queryKey: ["/api/posts", currentTab],
+    queryFn: async () => {
+      const res = await fetch(`/api/posts?tab=${currentTab}`, { credentials: "include" });
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return res.json();
+    },
   });
 
   if (isLoading) {
@@ -50,8 +55,10 @@ export function PostsFeed({ currentTab }: PostsFeedProps) {
 
   if (!posts || posts.length === 0) {
     return (
-      <div className="text-center p-8 bg-gray-50 rounded-lg">
-        <p className="text-gray-500">No posts found. Be the first to post!</p>
+      <div className="text-center p-12 bg-gray-50 rounded-lg">
+        <div className="text-5xl mb-4">📝</div>
+        <p className="text-gray-700 font-medium mb-1">Aucune publication pour l'instant</p>
+        <p className="text-gray-400 text-sm">Soyez le premier à publier dans cette communauté !</p>
       </div>
     );
   }
