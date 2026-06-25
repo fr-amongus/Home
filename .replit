@@ -15,10 +15,6 @@ build = ["sh", "-c", "npm run build"]
 localPort = 5000
 externalPort = 80
 
-[[ports]]
-localPort = 34021
-externalPort = 3000
-
 [workflows]
 runButton = "Project"
 
@@ -41,4 +37,4 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
-integrations = ["javascript_websocket==1.0.0"]
+integrations = ["javascript_websocket:1.0.0", "javascript_openai_ai_integrations:2.0.0"]
