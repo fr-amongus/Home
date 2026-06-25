@@ -1,7 +1,7 @@
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Tv, Download, Info, Mail, Newspaper, Settings, Gamepad, Radio, Sun, Activity, FileText, Trophy, Search, Camera, Youtube } from "lucide-react";
+import { Users, Tv, Download, Info, Mail, Newspaper, Settings, Gamepad, Radio, Sun, Activity, FileText, Trophy, Search, Camera, Youtube, Home, MessageSquare } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { Link, useLocation } from "wouter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,12 +26,8 @@ export default function HomePage() {
           <div className="flex justify-between items-center mb-4">
             {/* Logo Home officiel */}
             <div className="flex items-center space-x-3">
-              <div className="w-16 h-16 bg-white border-2 border-gray-300 rounded-full flex items-center justify-center overflow-hidden">
-                <img 
-                  src="/home-logo-final.jpg" 
-                  alt="Home Logo" 
-                  className="w-14 h-14 object-contain"
-                />
+              <div className="w-16 h-16 bg-gradient-to-br from-gray-700 to-gray-900 rounded-full flex items-center justify-center shadow-md">
+                <Home className="w-9 h-9 text-white" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">home.general.com</h1>
@@ -194,8 +190,8 @@ export default function HomePage() {
             <Link href="/wiiu">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
-                    <img src="/chat-x-logo.png" alt="Chat X" className="w-14 h-14 object-contain" />
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-indigo-500 flex items-center justify-center">
+                    <MessageSquare className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">Home ChatX</h4>
                   <p className="text-xs text-gray-600">Discord compatible</p>
@@ -259,8 +255,8 @@ export default function HomePage() {
             <Link href="/wiiu">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
-                    <img src="/radio-u-logo.png" alt="Radio U" className="w-14 h-14 object-contain" />
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-orange-500 flex items-center justify-center">
+                    <Radio className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">Radio U</h4>
                   <p className="text-xs text-gray-600">Radio Wii U</p>
@@ -272,8 +268,8 @@ export default function HomePage() {
             <Link href="/3ds">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl overflow-hidden bg-white border flex items-center justify-center">
-                    <img src="/3d-radio-s-logo.png" alt="3D Radio S" className="w-14 h-14 object-contain" />
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-cyan-500 flex items-center justify-center">
+                    <Radio className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">3D Radio S</h4>
                   <p className="text-xs text-gray-600">Radio 3DS</p>
