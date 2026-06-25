@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { z } from "zod";
 import { insertPostSchema, insertCommentSchema } from "@shared/schema";
 import { ModBot } from "./modbot";
+import OpenAI from "openai";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -224,6 +225,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching continue watching:", error);
       res.status(500).json({ error: "Failed to fetch continue watching data" });
+    }
+  });
+
+  // Home-GPT AI endpoint
+  app.post(`${apiPrefix}/home-gpt`, async (req, res) => {
+    const { message, history } = req.body;
+
+    if (!message || typeof message !== "string") {
+      return res.status(400).json({ error: "Message requis" });
+    }
+
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(503).json({ error: "Clé API OpenAI non configurée" });
+    }
+
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+    const systemPrompt = `Tu es Home-GPT, un assistant IA expert en consoles et jeux Nintendo. Tu maîtrises parfaitement :
+
+**Consoles :**
+- Wii U (GamePad, eShop, Miiverse, Virtual Console)
+- Wii (WiiConnect24, Canaux Wii, Wiimote, Balance Board)
+- Nintendo DS & DS Lite (double écran, WFC)
+- Nintendo DSi & DSi XL (DSiWare, caméra)
+- Nintendo 3DS, 3DS XL, 2DS (3D sans lunettes, StreetPass, SpotPass)
+- Nintendo 2DS XL, New 3DS XL (NFC, C-Stick, boutons ZL/ZR)
+- Game Boy, GBC, GBA, GBA SP
+
+**Jeux & franchises :**
+- Mario (Super Mario, Mario Kart, Paper Mario, Mario Party, Mario & Luigi)
+- Zelda (Ocarina of Time, Wind Waker HD, Twilight Princess HD, Breath of the Wild)
+- Pokémon (toutes les générations jusqu'à XY/ORAS/SM sur 3DS)
+- Splatoon, Pikmin, Xenoblade Chronicles, Fire Emblem, Metroid
+- Super Smash Bros., Donkey Kong, Yoshi, Kirby, Star Fox
+
+**Services & fonctionnalités :**
+- Nintendo Network, NNID, Nintendo eShop
+- Miiverse, StreetPass, SpotPass, Download Play
+- Virtual Console, Club Nintendo
+- Paramètres parents, contrôle parental
+- Dépannage technique, codes d'erreur, réparations courantes
+
+Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu ne sais pas quelque chose avec certitude, dis-le honnêtement. Sois enthousiaste à propos de Nintendo !`;
+
+    try {
+      const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
+        { role: "system", content: systemPrompt },
+      ];
+
+      if (Array.isArray(history)) {
+        for (const h of history) {
+          if (h.role === "user" || h.role === "assistant") {
+            messages.push({ role: h.role, content: h.content });
+          }
+        }
+      }
+
+      messages.push({ role: "user", content: message });
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages,
+        max_tokens: 800,
+        temperature: 0.7,
+      });
+
+      const reply = completion.choices[0]?.message?.content ?? "Désolé, je n'ai pas pu générer une réponse.";
+      res.json({ reply });
+    } catch (error: any) {
+      console.error("Home-GPT error:", error?.message, error?.status, error?.code);
+      res.status(500).json({ error: "Erreur lors de la génération de la réponse", detail: error?.message });
     }
   });
 

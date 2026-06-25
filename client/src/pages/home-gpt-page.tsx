@@ -1,294 +1,236 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Search, MessageCircle, Brain, Lightbulb, BookOpen, Settings, Send, Copy, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Search, MessageCircle, Brain, Lightbulb, BookOpen, Settings, Send, Copy, ThumbsUp, Trash2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
-interface Conversation {
-  id: number;
-  question: string;
-  answer: string;
+interface Message {
+  role: "user" | "assistant";
+  content: string;
   timestamp: string;
 }
 
-const mockConversations: Conversation[] = [
-  {
-    id: 1,
-    question: "Comment optimiser les performances de ma Wii U ?",
-    answer: "Pour optimiser votre Wii U, vous pouvez: 1) Vider le cache système régulièrement via les paramètres, 2) Fermer les applications inutiles, 3) Maintenir au moins 1GB d'espace libre sur le stockage système, 4) Redémarrer la console une fois par semaine, 5) Tenir les ventilations propres pour éviter la surchauffe.",
-    timestamp: "Il y a 5 minutes"
-  },
-  {
-    id: 2,
-    question: "Quels sont les meilleurs jeux exclusifs Wii U ?",
-    answer: "Les jeux exclusifs Wii U les plus appréciés incluent: Mario Kart 8, Super Mario 3D World, The Legend of Zelda: Breath of the Wild, Splatoon, Super Smash Bros. for Wii U, Pikmin 3, Donkey Kong Country: Tropical Freeze, et Xenoblade Chronicles X. Ces jeux tirent parti des capacités uniques du GamePad.",
-    timestamp: "Il y a 15 minutes"
-  }
-];
-
-const quickActions = [
-  { icon: BookOpen, title: "Guide Wii U", description: "Aide et tutoriels" },
-  { icon: Settings, title: "Dépannage", description: "Résoudre les problèmes" },
-  { icon: Lightbulb, title: "Conseils", description: "Optimisation et astuces" },
-  { icon: MessageCircle, title: "Gaming", description: "Recommandations de jeux" }
+const quickPrompts = [
+  { icon: BookOpen, label: "Meilleurs jeux Wii U ?", prompt: "Quels sont les meilleurs jeux exclusifs Wii U à ne pas manquer ?" },
+  { icon: Settings, label: "Problème GamePad", prompt: "Mon GamePad Wii U ne se connecte plus à la console, comment le reconnecter ?" },
+  { icon: Lightbulb, label: "Astuces 3DS", prompt: "Quelles sont les meilleures astuces et fonctionnalités cachées de la 3DS ?" },
+  { icon: MessageCircle, label: "Virtual Console", prompt: "Quels jeux rétro sont disponibles sur la Virtual Console Wii U ?" },
+  { icon: Search, label: "Codes d'erreur", prompt: "Comment résoudre les codes d'erreur courants sur la Wii U ?" },
+  { icon: Brain, label: "Pokémon 3DS", prompt: "Quels jeux Pokémon sont disponibles sur 3DS et lesquels recommandes-tu ?" },
 ];
 
 export default function HomeGPTPage() {
-  const [query, setQuery] = useState("");
-  const [conversations, setConversations] = useState(mockConversations);
-  const [isThinking, setIsThinking] = useState(false);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
 
-    setIsThinking(true);
-    
-    // Simulation d'une réponse IA
-    setTimeout(() => {
-      const newConversation: Conversation = {
-        id: conversations.length + 1,
-        question: query,
-        answer: "Je suis Home-GPT, votre assistant IA pour la Wii U. Malheureusement, je ne peux pas traiter votre demande en temps réel dans cette démonstration. Dans la version complète, je serais connecté à une IA avancée pour vous aider avec vos questions sur la Wii U, les jeux, le dépannage et bien plus encore !",
-        timestamp: "À l'instant"
+  const sendMessage = async (text: string) => {
+    if (!text.trim() || isLoading) return;
+
+    const userMsg: Message = { role: "user", content: text.trim(), timestamp: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) };
+    const updatedMessages = [...messages, userMsg];
+    setMessages(updatedMessages);
+    setInput("");
+    setIsLoading(true);
+
+    try {
+      const history = updatedMessages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+      const res = await apiRequest("POST", "/api/home-gpt", { message: text.trim(), history });
+      const data = await res.json();
+
+      const assistantMsg: Message = {
+        role: "assistant",
+        content: data.reply,
+        timestamp: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
       };
-      
-      setConversations(prev => [newConversation, ...prev]);
-      setQuery("");
-      setIsThinking(false);
-    }, 2000);
+      setMessages(prev => [...prev, assistantMsg]);
+    } catch (err: any) {
+      toast({ title: "Erreur", description: "Home-GPT n'a pas pu répondre. Réessayez.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    sendMessage(input);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage(input);
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copié !", description: "Réponse copiée dans le presse-papiers." });
   };
 
   return (
-    <div className="bg-[#F0F0F0] min-h-screen">
+    <div className="bg-[#F0F0F0] min-h-screen flex flex-col">
       <NavigationBar />
-      
-      <main className="container mx-auto py-8 px-4">
+
+      <main className="container mx-auto py-8 px-4 flex-1 flex flex-col">
         {/* En-tête */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-16 h-16 rounded-xl bg-emerald-600 flex items-center justify-center">
-              <Brain className="w-10 h-10 text-white" />
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-14 h-14 rounded-xl bg-emerald-600 flex items-center justify-center shadow">
+              <Brain className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Home-GPT</h1>
-              <p className="text-gray-600">Assistant IA personnel pour votre Wii U</p>
+              <h1 className="text-2xl font-bold text-gray-900">Home-GPT</h1>
+              <p className="text-gray-500 text-sm">Assistant IA spécialisé Nintendo — Wii U, Wii, DS, 3DS et plus</p>
             </div>
           </div>
-          
           <div className="flex items-center gap-2">
-            <Badge className="bg-green-100 text-green-800">
-              <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+            <Badge className="bg-green-100 text-green-800 flex items-center gap-1">
+              <div className="w-2 h-2 bg-green-500 rounded-full" />
               En ligne
             </Badge>
-            <Badge variant="outline">Version bêta</Badge>
+            {messages.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setMessages([])}>
+                <Trash2 className="w-4 h-4 mr-1" /> Effacer
+              </Button>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Actions rapides */}
-          <div className="lg:col-span-4">
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>Actions rapides</CardTitle>
-                <CardDescription>Sujets populaires pour commencer</CardDescription>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+          {/* Suggestions rapides */}
+          <div className="lg:col-span-3 space-y-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Suggestions</CardTitle>
+                <CardDescription className="text-xs">Cliquez pour envoyer</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {quickActions.map((action, index) => {
-                    const Icon = action.icon;
-                    return (
-                      <Button
-                        key={index}
-                        variant="outline"
-                        className="w-full justify-start h-auto p-4"
-                        onClick={() => setQuery(`Aide-moi avec ${action.title.toLowerCase()}`)}
-                      >
-                        <Icon className="w-5 h-5 mr-3 text-emerald-600" />
-                        <div className="text-left">
-                          <div className="font-medium">{action.title}</div>
-                          <div className="text-sm text-gray-600">{action.description}</div>
-                        </div>
-                      </Button>
-                    );
-                  })}
-                </div>
+              <CardContent className="space-y-2">
+                {quickPrompts.map((q, i) => {
+                  const Icon = q.icon;
+                  return (
+                    <Button
+                      key={i}
+                      variant="outline"
+                      className="w-full justify-start h-auto py-2 px-3 text-left"
+                      onClick={() => sendMessage(q.prompt)}
+                      disabled={isLoading}
+                    >
+                      <Icon className="w-4 h-4 mr-2 text-emerald-600 shrink-0" />
+                      <span className="text-xs">{q.label}</span>
+                    </Button>
+                  );
+                })}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle>Capacités</CardTitle>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Domaines d'expertise</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                      <BookOpen className="w-4 h-4 text-blue-600" />
-                    </div>
-                    <div>
-                      <div className="font-medium text-sm">Support technique</div>
-                      <div className="text-xs text-gray-600">Dépannage et solutions</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                      <Search className="w-4 h-4 text-purple-600" />
-                    </div>
-                    <div>
-                      <div className="font-medium text-sm">Recommandations</div>
-                      <div className="text-xs text-gray-600">Jeux et applications</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                      <Lightbulb className="w-4 h-4 text-green-600" />
-                    </div>
-                    <div>
-                      <div className="font-medium text-sm">Conseils</div>
-                      <div className="text-xs text-gray-600">Optimisation et astuces</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
-                      <MessageCircle className="w-4 h-4 text-orange-600" />
-                    </div>
-                    <div>
-                      <div className="font-medium text-sm">Conversation</div>
-                      <div className="text-xs text-gray-600">Questions générales</div>
-                    </div>
-                  </div>
-                </div>
+              <CardContent className="space-y-2 text-xs text-gray-600">
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">🎮</span> Wii U & GamePad</div>
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">🎮</span> Wii & WiiConnect24</div>
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">📺</span> Nintendo DS / DSi</div>
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">🔲</span> 3DS / 2DS / New 3DS</div>
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">🛒</span> Nintendo eShop</div>
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">🔧</span> Dépannage technique</div>
+                <div className="flex items-center gap-2"><span className="text-emerald-600 font-bold">⭐</span> Jeux & franchises</div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Chat principal */}
-          <div className="lg:col-span-8">
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>Conversation</CardTitle>
-                <CardDescription>Posez-moi vos questions sur la Wii U, les jeux, ou le dépannage</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="mb-6">
-                  <div className="flex gap-2">
-                    <Input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Tapez votre question ici..."
-                      disabled={isThinking}
-                      className="flex-1"
-                    />
-                    <Button type="submit" disabled={isThinking || !query.trim()}>
-                      {isThinking ? (
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
-                </form>
-
-                {isThinking && (
-                  <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                      <span className="text-emerald-700">Home-GPT réfléchit...</span>
+          {/* Zone de chat */}
+          <div className="lg:col-span-9 flex flex-col">
+            <Card className="flex-1 flex flex-col">
+              <CardContent className="flex-1 flex flex-col p-4">
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto space-y-4 mb-4 min-h-[400px] max-h-[500px] pr-1">
+                  {messages.length === 0 && (
+                    <div className="flex flex-col items-center justify-center h-full text-center text-gray-400 py-16">
+                      <Brain className="w-16 h-16 mb-4 opacity-30" />
+                      <p className="text-lg font-medium mb-1">Bonjour ! Je suis Home-GPT</p>
+                      <p className="text-sm max-w-xs">Posez-moi vos questions sur la Wii U, Wii, DS, 3DS, jeux Nintendo, dépannage et plus encore !</p>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div className="space-y-6">
-                  {conversations.map((conv) => (
-                    <div key={conv.id} className="space-y-4">
-                      {/* Question utilisateur */}
-                      <div className="flex justify-end">
-                        <div className="max-w-[80%] bg-blue-600 text-white p-4 rounded-lg rounded-br-none">
-                          <p>{conv.question}</p>
-                          <p className="text-xs text-blue-100 mt-2">{conv.timestamp}</p>
-                        </div>
-                      </div>
-
-                      {/* Réponse IA */}
-                      <div className="flex justify-start">
-                        <div className="max-w-[80%] bg-gray-100 p-4 rounded-lg rounded-bl-none">
+                  {messages.map((msg, i) => (
+                    <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[80%] rounded-xl px-4 py-3 ${msg.role === "user" ? "bg-emerald-600 text-white rounded-br-none" : "bg-white border border-gray-200 text-gray-800 rounded-bl-none shadow-sm"}`}>
+                        {msg.role === "assistant" && (
                           <div className="flex items-center gap-2 mb-2">
-                            <Brain className="w-4 h-4 text-emerald-600" />
-                            <span className="text-sm font-medium text-emerald-600">Home-GPT</span>
+                            <Brain className="w-3 h-3 text-emerald-600" />
+                            <span className="text-xs font-semibold text-emerald-600">Home-GPT</span>
                           </div>
-                          <p className="text-gray-800 leading-relaxed">{conv.answer}</p>
-                          
-                          <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-200">
-                            <Button size="sm" variant="ghost" className="h-8 px-2">
-                              <ThumbsUp className="w-3 h-3" />
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-8 px-2">
-                              <ThumbsDown className="w-3 h-3" />
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-8 px-2">
+                        )}
+                        <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                        <div className="flex items-center justify-between mt-2 gap-2">
+                          <span className={`text-xs ${msg.role === "user" ? "text-emerald-100" : "text-gray-400"}`}>{msg.timestamp}</span>
+                          {msg.role === "assistant" && (
+                            <Button size="sm" variant="ghost" className="h-6 px-1" onClick={() => copyToClipboard(msg.content)}>
                               <Copy className="w-3 h-3" />
                             </Button>
-                          </div>
+                          )}
                         </div>
                       </div>
                     </div>
                   ))}
+
+                  {isLoading && (
+                    <div className="flex justify-start">
+                      <div className="bg-white border border-gray-200 rounded-xl rounded-bl-none px-4 py-3 shadow-sm">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Brain className="w-3 h-3 text-emerald-600" />
+                          <span className="text-xs font-semibold text-emerald-600">Home-GPT</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={bottomRef} />
                 </div>
 
-                {conversations.length === 0 && !isThinking && (
-                  <div className="text-center py-12 text-gray-500">
-                    <Brain className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                    <p className="text-lg mb-2">Bonjour ! Je suis Home-GPT</p>
-                    <p>Votre assistant IA pour tout ce qui concerne la Wii U. Posez-moi une question pour commencer !</p>
-                  </div>
-                )}
+                {/* Zone de saisie */}
+                <form onSubmit={handleSubmit} className="flex gap-2 items-end">
+                  <Textarea
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Posez votre question Nintendo... (Entrée pour envoyer, Shift+Entrée pour nouvelle ligne)"
+                    disabled={isLoading}
+                    rows={2}
+                    className="flex-1 resize-none"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={isLoading || !input.trim()}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white h-16 px-4"
+                  >
+                    <Send className="w-5 h-5" />
+                  </Button>
+                </form>
+                <p className="text-xs text-gray-400 mt-2">Spécialisé : Wii U · Wii · DS · 3DS · Jeux Nintendo · Dépannage</p>
               </CardContent>
             </Card>
           </div>
         </div>
-
-        {/* Fonctionnalités Wii U */}
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Optimisé pour Wii U</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center p-4">
-                <div className="w-12 h-12 mx-auto mb-2 bg-emerald-100 rounded-full flex items-center justify-center">
-                  <MessageCircle className="w-6 h-6 text-emerald-600" />
-                </div>
-                <h4 className="font-medium mb-1">Interface GamePad</h4>
-                <p className="text-sm text-gray-600">Saisie tactile optimisée pour le GamePad</p>
-              </div>
-              
-              <div className="text-center p-4">
-                <div className="w-12 h-12 mx-auto mb-2 bg-blue-100 rounded-full flex items-center justify-center">
-                  <Brain className="w-6 h-6 text-blue-600" />
-                </div>
-                <h4 className="font-medium mb-1">IA locale</h4>
-                <p className="text-sm text-gray-600">Traitement rapide et réponses instantanées</p>
-              </div>
-              
-              <div className="text-center p-4">
-                <div className="w-12 h-12 mx-auto mb-2 bg-purple-100 rounded-full flex items-center justify-center">
-                  <BookOpen className="w-6 h-6 text-purple-600" />
-                </div>
-                <h4 className="font-medium mb-1">Base de connaissance</h4>
-                <p className="text-sm text-gray-600">Spécialisé dans l'écosystème Nintendo</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </main>
-      
+
       <Footer />
     </div>
   );
