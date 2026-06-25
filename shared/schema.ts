@@ -31,13 +31,12 @@ export const insertUserSchema = createInsertSchema(users, {
     .email("Format d'email invalide")
     .max(100, "L'email ne peut pas dépasser 100 caractères"),
   password: () => passwordSchema,
-  language: (schema) => schema
-    .regex(/^[a-z]{2}$/, "La langue doit être un code à 2 lettres (ex: fr, en)")
 }).pick({
   username: true,
   email: true,
   password: true,
-  language: true,
+}).extend({
+  language: z.string().regex(/^[a-z]{2}$/).optional().default("fr"),
 });
 
 // Login validation schema

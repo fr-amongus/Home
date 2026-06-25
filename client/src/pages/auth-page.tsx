@@ -19,9 +19,10 @@ import { useAuth } from "@/hooks/use-auth";
 
 // Schéma de validation pour l'inscription
 const registerSchema = z.object({
-  username: z.string().min(3, "Le nom d'utilisateur doit comporter au moins 3 caractères").max(20, "Le nom d'utilisateur ne peut pas dépasser 20 caractères"),
-  email: z.string().email("Veuillez entrer une adresse email valide"),
-  password: z.string().min(8, "Le mot de passe doit comporter au moins 8 caractères"),
+  username: z.string().min(3, "Minimum 3 caractères").max(20, "Maximum 20 caractères")
+    .regex(/^[a-zA-Z0-9_-]+$/, "Lettres, chiffres, tirets et underscores uniquement"),
+  email: z.string().email("Adresse email invalide"),
+  password: z.string().min(6, "Le mot de passe doit comporter au moins 6 caractères"),
   confirmPassword: z.string()
 }).refine(data => data.password === data.confirmPassword, {
   message: "Les mots de passe ne correspondent pas",
@@ -80,24 +81,43 @@ export default function AuthPage() {
     }
   });
   
+  // Helper pour extraire un message d'erreur lisible
+  const parseError = (error: Error): string => {
+    try {
+      const match = error.message.match(/^\d+: (.+)$/);
+      if (match) {
+        const parsed = JSON.parse(match[1]);
+        return parsed.error || parsed.message || match[1];
+      }
+    } catch {}
+    return error.message;
+  };
+
   // Mutation pour l'inscription
   const registerMutation = useMutation({
     mutationFn: async (data: Omit<RegisterFormValues, "confirmPassword">) => {
-      const res = await apiRequest("POST", "/api/register", data);
-      return res.json();
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, language: "fr" }),
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(`${res.status}: ${JSON.stringify(json)}`);
+      return json;
     },
     onSuccess: (user) => {
       queryClient.setQueryData(["/api/user"], user);
       toast({
-        title: "Compte créé",
-        description: "Votre compte a été créé avec succès. Bienvenue !",
+        title: "Compte créé !",
+        description: `Bienvenue sur home.wiiu.com, ${user.username} !`,
       });
       navigate("/");
     },
     onError: (error: Error) => {
       toast({
         title: "Erreur d'inscription",
-        description: error.message,
+        description: parseError(error),
         variant: "destructive",
       });
     }
@@ -106,21 +126,28 @@ export default function AuthPage() {
   // Mutation pour la connexion
   const loginMutation = useMutation({
     mutationFn: async (data: LoginFormValues) => {
-      const res = await apiRequest("POST", "/api/login", data);
-      return res.json();
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(`${res.status}: ${JSON.stringify(json)}`);
+      return json;
     },
     onSuccess: (user) => {
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Connexion réussie",
-        description: "Vous êtes maintenant connecté.",
+        description: `Bon retour, ${user.username} !`,
       });
       navigate("/");
     },
     onError: (error: Error) => {
       toast({
         title: "Erreur de connexion",
-        description: error.message,
+        description: parseError(error),
         variant: "destructive",
       });
     }
