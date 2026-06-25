@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Image, Gamepad, Smile } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -19,15 +19,29 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
   
   const createPostMutation = useMutation({
     mutationFn: async (postData: { content: string }) => {
-      const res = await apiRequest("POST", "/api/posts", postData);
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postData),
+        credentials: "include",
+      });
+      if (res.status === 401) {
+        // Session expired — reset auth state so the login page shows
+        queryClient.setQueryData(["/api/user"], null);
+        throw new Error("Session expirée. Veuillez vous reconnecter.");
+      }
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text);
+      }
       return res.json();
     },
     onSuccess: () => {
       setContent("");
       queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
       toast({
-        title: "Post created",
-        description: "Your post has been successfully published!",
+        title: "Publication créée !",
+        description: "Votre post a été publié avec succès.",
       });
       if (onPostCreated) {
         onPostCreated();
@@ -35,7 +49,7 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
     },
     onError: (error) => {
       toast({
-        title: "Error creating post",
+        title: "Erreur de publication",
         description: error.message,
         variant: "destructive",
       });
@@ -58,23 +72,23 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
   return (
     <Card className="nintendo-card p-6 mb-8">
       <CardContent className="p-0">
-        <h2 className="text-xl font-bold text-[#333333] mb-4">Create a Post</h2>
+        <h2 className="text-xl font-bold text-[#333333] mb-4">Créer une publication</h2>
         <Textarea 
           className="w-full p-4 border border-gray-300 rounded-lg mb-4" 
           rows={4} 
-          placeholder="What's on your mind?"
+          placeholder="Qu'avez-vous en tête ? Partagez avec la communauté..."
           value={content}
           onChange={(e) => setContent(e.target.value)}
         />
         <div className="flex justify-between items-center">
           <div className="flex space-x-3">
-            <button className="text-gray-500 hover:text-primary transition-colors">
+            <button className="text-gray-500 hover:text-primary transition-colors" title="Ajouter une image">
               <Image className="text-lg" />
             </button>
-            <button className="text-gray-500 hover:text-primary transition-colors">
+            <button className="text-gray-500 hover:text-primary transition-colors" title="Jeu associé">
               <Gamepad className="text-lg" />
             </button>
-            <button className="text-gray-500 hover:text-primary transition-colors">
+            <button className="text-gray-500 hover:text-primary transition-colors" title="Emoji">
               <Smile className="text-lg" />
             </button>
           </div>
@@ -83,7 +97,7 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
             onClick={handleSubmit}
             disabled={createPostMutation.isPending}
           >
-            {createPostMutation.isPending ? "Posting..." : "Post"}
+            {createPostMutation.isPending ? "Publication..." : "Publier"}
           </Button>
         </div>
       </CardContent>
