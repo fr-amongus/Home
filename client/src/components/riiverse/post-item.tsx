@@ -25,14 +25,29 @@ export function PostItem({ post }: PostItemProps) {
   
   const { data: comments = [] } = useQuery<Comment[]>({
     queryKey: ["/api/posts", post.id, "comments"],
+    queryFn: async () => {
+      const res = await fetch(`/api/posts/${post.id}/comments`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
   });
   
   const { data: postAuthor } = useQuery<User>({
     queryKey: ["/api/users", post.userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${post.userId}`, { credentials: "include" });
+      if (!res.ok) return null;
+      return res.json();
+    },
   });
 
   const { data: modbotMessages = [] } = useQuery<any[]>({
     queryKey: ["/api/posts", post.id, "modbot"],
+    queryFn: async () => {
+      const res = await fetch(`/api/posts/${post.id}/modbot`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
   });
 
   const addCommentMutation = useMutation({
