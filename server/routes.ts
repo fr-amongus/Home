@@ -237,10 +237,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     if (!process.env.OPENAI_API_KEY) {
-      return res.status(503).json({ error: "Clé API OpenAI non configurée" });
+      return res.status(503).json({ error: "Clé API Groq non configurée" });
     }
 
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const groqKey = process.env.OPENAI_API_KEY;
+    const openai = new OpenAI({
+      apiKey: groqKey,
+      baseURL: "https://api.groq.com/openai/v1",
+    });
 
     const systemPrompt = `Tu es Home-GPT, un assistant IA expert en consoles et jeux Nintendo. Tu maîtrises parfaitement :
 
@@ -285,7 +289,7 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
       messages.push({ role: "user", content: message });
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: "llama-3.3-70b-versatile",
         messages,
         max_tokens: 800,
         temperature: 0.7,
