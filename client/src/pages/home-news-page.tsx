@@ -73,12 +73,14 @@ export default function HomeNewsPage() {
 
   const { data: articles = [], isLoading, isError, refetch, isFetching } = useQuery<NewsArticle[]>({
     queryKey: ["/api/news", selectedCategory],
-    queryFn: async () => {
-      const res = await fetch(`/api/news?category=${selectedCategory}`, { credentials: "include" });
+    queryFn: async ({ queryKey }) => {
+      const cat = queryKey[1] as string;
+      const res = await fetch(`/api/news?category=${cat}`, { credentials: "include" });
       if (!res.ok) throw new Error("Erreur de chargement");
       return res.json();
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
     retry: 1,
   });
 
