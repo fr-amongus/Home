@@ -306,6 +306,9 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
 
   // News RSS endpoint
   app.get(`${apiPrefix}/news`, async (req, res) => {
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
     const { category = "all" } = req.query as { category?: string };
 
     // Static home ecosystem news (internal updates)
