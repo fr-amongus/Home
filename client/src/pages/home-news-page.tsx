@@ -1,202 +1,140 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Newspaper, Clock, TrendingUp, Globe, Gamepad, Tv, Search, BookmarkPlus, Share } from "lucide-react";
+import { Newspaper, Clock, TrendingUp, Globe, Gamepad, Cpu, BookmarkPlus, Share, ExternalLink, RefreshCw, AlertCircle } from "lucide-react";
 
 interface NewsArticle {
-  id: number;
+  id: string;
   title: string;
   summary: string;
-  content: string;
-  category: 'gaming' | 'technology' | 'nintendo' | 'home' | 'entertainment';
-  author: string;
+  url: string;
+  category: string;
+  source: string;
   publishedAt: string;
-  imageUrl?: string;
-  views: number;
-  trending: boolean;
+  imageUrl?: string | null;
 }
 
-const mockNews: NewsArticle[] = [
-  {
-    id: 1,
-    title: "Nouvelle mise à jour majeure pour l'écosystème home.general.com",
-    summary: "Des améliorations significatives de performance et de nouvelles fonctionnalités pour tous les services.",
-    content: "La dernière mise à jour de l'écosystème home.general.com apporte des améliorations substantielles à tous nos services. Riiverse bénéficie d'une interface repensée et de nouvelles options de partage, tandis que TVii+ ajoute le support 4K et de nouveaux contenus exclusifs...",
-    category: 'home',
-    author: "Équipe home.general.com",
-    publishedAt: "2025-01-08 14:30",
-    views: 1250,
-    trending: true
-  },
-  {
-    id: 2,
-    title: "Nouveau jeu exclusif annoncé pour Wii U",
-    summary: "Un title de plateforme innovant qui utilise pleinement les capacités du GamePad.",
-    content: "Nintendo vient d'annoncer un nouveau jeu exclusif qui promet de repousser les limites du GamePad Wii U. Avec des mécaniques de jeu uniques et une intégration parfaite entre l'écran TV et le GamePad...",
-    category: 'nintendo',
-    author: "Gaming Daily",
-    publishedAt: "2025-01-08 12:15",
-    views: 890,
-    trending: true
-  },
-  {
-    id: 3,
-    title: "Les tendances gaming de 2025",
-    summary: "Analyse des nouvelles tendances qui façonnent l'industrie du jeu vidéo cette année.",
-    content: "L'année 2025 marque un tournant dans l'industrie du jeu vidéo avec l'émergence de nouvelles technologies et l'évolution des habitudes des joueurs. Les consoles rétro connaissent un regain d'intérêt...",
-    category: 'gaming',
-    author: "TechReview",
-    publishedAt: "2025-01-08 10:00",
-    views: 654,
-    trending: false
-  },
-  {
-    id: 4,
-    title: "TVii+ ajoute 50 nouveaux films cette semaine",
-    summary: "Une sélection variée de films classiques et récents disponible gratuitement.",
-    content: "Le service de streaming TVii+ enrichit son catalogue avec 50 nouveaux films couvrant tous les genres. Des classiques du cinéma aux blockbusters récents, il y en a pour tous les goûts...",
-    category: 'entertainment',
-    author: "TVii+ Team",
-    publishedAt: "2025-01-07 18:45",
-    views: 432,
-    trending: false
-  },
-  {
-    id: 5,
-    title: "L'avenir des réseaux sociaux gaming",
-    summary: "Comment Riiverse redéfinit l'interaction sociale dans le gaming.",
-    content: "Avec ses fonctionnalités uniques et son approche centrée sur la communauté, Riiverse continue d'innover dans l'espace des réseaux sociaux dédiés au gaming...",
-    category: 'gaming',
-    author: "Social Gaming Weekly",
-    publishedAt: "2025-01-07 16:20",
-    views: 567,
-    trending: false
-  }
+const CATEGORIES = [
+  { id: "all", name: "Tout", icon: Globe },
+  { id: "gaming", name: "Jeux vidéo", icon: Gamepad },
+  { id: "politics", name: "Politique", icon: TrendingUp },
+  { id: "tech", name: "Tech", icon: Cpu },
 ];
 
-const categories = [
-  { id: 'all', name: 'Toutes', icon: Globe },
-  { id: 'home', name: 'home.general.com', icon: Globe },
-  { id: 'gaming', name: 'Gaming', icon: Gamepad },
-  { id: 'nintendo', name: 'Nintendo', icon: Gamepad },
-  { id: 'entertainment', name: 'Divertissement', icon: Tv },
-  { id: 'technology', name: 'Technologie', icon: TrendingUp }
-];
+const CAT_COLORS: Record<string, string> = {
+  gaming: "bg-green-100 text-green-800",
+  nintendo: "bg-red-100 text-red-800",
+  politique: "bg-blue-100 text-blue-800",
+  tech: "bg-orange-100 text-orange-800",
+};
+
+function formatDate(dateString: string) {
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Récent";
+    const now = new Date();
+    const diff = Math.floor((now.getTime() - date.getTime()) / 1000 / 60);
+    if (diff < 60) return `Il y a ${diff} min`;
+    if (diff < 1440) return `Il y a ${Math.floor(diff / 60)}h`;
+    return `Il y a ${Math.floor(diff / 1440)}j`;
+  } catch {
+    return "Récent";
+  }
+}
+
+function stripHtml(html: string) {
+  return html.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/gi, " ").trim();
+}
 
 export default function HomeNewsPage() {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
 
-  const filteredNews = mockNews.filter(article => {
-    const matchesCategory = selectedCategory === 'all' || article.category === selectedCategory;
-    const matchesSearch = article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         article.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         article.author.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+  const { data: articles = [], isLoading, isError, refetch, isFetching } = useQuery<NewsArticle[]>({
+    queryKey: ["/api/news", selectedCategory],
+    queryFn: async () => {
+      const res = await fetch(`/api/news?category=${selectedCategory}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Erreur de chargement");
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 
-  const trendingNews = mockNews.filter(article => article.trending);
-
-  const getCategoryBadgeColor = (category: string) => {
-    switch (category) {
-      case 'home': return 'bg-blue-100 text-blue-800';
-      case 'gaming': return 'bg-green-100 text-green-800';
-      case 'nintendo': return 'bg-red-100 text-red-800';
-      case 'entertainment': return 'bg-purple-100 text-purple-800';
-      case 'technology': return 'bg-orange-100 text-orange-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = Math.abs(now.getTime() - date.getTime());
-    const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
-    
-    if (diffHours < 24) {
-      return `Il y a ${diffHours}h`;
-    }
-    
-    const diffDays = Math.floor(diffHours / 24);
-    return `Il y a ${diffDays}j`;
-  };
+  const filtered = articles.filter(a =>
+    !searchQuery ||
+    a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (a.summary && a.summary.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   return (
     <div className="bg-[#F0F0F0] min-h-screen">
       <NavigationBar />
-      
+
       <main className="container mx-auto py-8 px-4">
         {/* En-tête */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <div className="w-16 h-16 rounded-xl bg-green-600 flex items-center justify-center">
               <Newspaper className="w-10 h-10 text-white" />
             </div>
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Home News</h1>
-              <p className="text-gray-600">Actualités et informations en temps réel</p>
+              <p className="text-gray-600">Actualités en temps réel — politique, jeux vidéo, tech</p>
             </div>
           </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
+            Actualiser
+          </Button>
         </div>
 
         {selectedArticle ? (
-          /* Vue détaillée d'un article */
-          <div className="space-y-6">
-            <Button 
-              variant="outline" 
-              onClick={() => setSelectedArticle(null)}
-              className="mb-4"
-            >
-              ← Retour aux actualités
+          /* Vue article détaillé */
+          <div className="space-y-4 max-w-3xl mx-auto">
+            <Button variant="outline" onClick={() => setSelectedArticle(null)}>
+              ← Retour
             </Button>
-            
             <Card>
+              {selectedArticle.imageUrl && (
+                <img
+                  src={selectedArticle.imageUrl}
+                  alt={selectedArticle.title}
+                  className="w-full h-64 object-cover rounded-t-lg"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                />
+              )}
               <CardHeader>
                 <div className="flex items-center gap-2 mb-2">
-                  <Badge className={getCategoryBadgeColor(selectedArticle.category)}>
+                  <Badge className={CAT_COLORS[selectedArticle.category] || "bg-gray-100 text-gray-800"}>
                     {selectedArticle.category}
                   </Badge>
-                  {selectedArticle.trending && (
-                    <Badge variant="destructive">
-                      <TrendingUp className="w-3 h-3 mr-1" />
-                      Tendance
-                    </Badge>
-                  )}
+                  <span className="text-sm text-gray-500 font-medium">{selectedArticle.source}</span>
                 </div>
-                
-                <CardTitle className="text-2xl">{selectedArticle.title}</CardTitle>
-                
-                <div className="flex items-center gap-4 text-sm text-gray-600">
-                  <span>Par {selectedArticle.author}</span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-4 h-4" />
-                    {formatDate(selectedArticle.publishedAt)}
-                  </span>
-                  <span>{selectedArticle.views} vues</span>
+                <CardTitle className="text-2xl leading-tight">{selectedArticle.title}</CardTitle>
+                <div className="flex items-center gap-3 text-sm text-gray-500 mt-2">
+                  <Clock className="w-4 h-4" />
+                  <span>{formatDate(selectedArticle.publishedAt)}</span>
                 </div>
               </CardHeader>
-              
               <CardContent>
-                <div className="prose max-w-none">
-                  <p className="text-lg text-gray-700 mb-6 font-medium">
-                    {selectedArticle.summary}
-                  </p>
-                  
-                  {selectedArticle.content.split('\n').map((paragraph, index) => (
-                    <p key={index} className="mb-4 leading-relaxed">
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-                
-                <div className="mt-8 pt-6 border-t flex gap-3">
-                  <Button>
+                <p className="text-gray-700 leading-relaxed text-base mb-6">
+                  {stripHtml(selectedArticle.summary) || "Aucun résumé disponible."}
+                </p>
+                <div className="flex gap-3">
+                  <a href={selectedArticle.url} target="_blank" rel="noopener noreferrer">
+                    <Button className="bg-green-600 hover:bg-green-700">
+                      <ExternalLink className="w-4 h-4 mr-2" />
+                      Lire l'article complet
+                    </Button>
+                  </a>
+                  <Button variant="outline">
                     <BookmarkPlus className="w-4 h-4 mr-2" />
                     Sauvegarder
                   </Button>
@@ -209,188 +147,148 @@ export default function HomeNewsPage() {
             </Card>
           </div>
         ) : (
-          /* Vue liste des actualités */
-          <div className="space-y-6">
-            {/* Actualités tendances */}
-            {trendingNews.length > 0 && (
+          <div className="flex flex-col lg:flex-row gap-6">
+            {/* Sidebar catégories */}
+            <div className="lg:w-64 shrink-0 space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-red-500" />
-                    Actualités tendances
-                  </CardTitle>
+                  <CardTitle className="text-base">Catégories</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {trendingNews.map((article) => (
-                      <div
-                        key={article.id}
-                        className="p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                        onClick={() => setSelectedArticle(article)}
+                <CardContent className="pt-0 space-y-1">
+                  {CATEGORIES.map(cat => {
+                    const Icon = cat.icon;
+                    return (
+                      <Button
+                        key={cat.id}
+                        variant={selectedCategory === cat.id ? "default" : "ghost"}
+                        className="w-full justify-start"
+                        onClick={() => setSelectedCategory(cat.id)}
                       >
-                        <div className="flex items-center gap-2 mb-2">
-                          <Badge className={getCategoryBadgeColor(article.category)}>
-                            {article.category}
-                          </Badge>
-                          <Badge variant="destructive">Tendance</Badge>
-                        </div>
-                        
-                        <h3 className="font-semibold mb-2 line-clamp-2">{article.title}</h3>
-                        <p className="text-sm text-gray-600 mb-2 line-clamp-2">{article.summary}</p>
-                        
-                        <div className="flex items-center justify-between text-xs text-gray-500">
-                          <span>{article.author}</span>
-                          <span>{formatDate(article.publishedAt)}</span>
-                        </div>
-                      </div>
-                    ))}
+                        <Icon className="w-4 h-4 mr-2" />
+                        {cat.name}
+                      </Button>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="pt-4">
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <p className="font-semibold text-gray-800">Sources utilisées</p>
+                    <p>• IGN (jeux vidéo)</p>
+                    <p>• Nintendo Life (Nintendo)</p>
+                    <p>• BBC World (monde)</p>
+                    <p>• TechCrunch (tech)</p>
                   </div>
                 </CardContent>
               </Card>
-            )}
+            </div>
 
-            {/* Filtres et recherche */}
-            <div className="flex flex-col lg:flex-row gap-4">
-              <div className="lg:w-1/4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Catégories</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      {categories.map((category) => {
-                        const Icon = category.icon;
-                        return (
-                          <Button
-                            key={category.id}
-                            variant={selectedCategory === category.id ? 'default' : 'ghost'}
-                            className="w-full justify-start"
-                            onClick={() => setSelectedCategory(category.id)}
-                          >
-                            <Icon className="w-4 h-4 mr-2" />
-                            {category.name}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </CardContent>
-                </Card>
+            {/* Contenu principal */}
+            <div className="flex-1 space-y-4">
+              {/* Recherche */}
+              <div className="relative">
+                <Newspaper className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Rechercher dans les actualités..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="pl-10 bg-white"
+                />
               </div>
 
-              <div className="lg:w-3/4 space-y-6">
-                {/* Barre de recherche */}
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                      <Input
-                        placeholder="Rechercher des actualités..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10"
-                      />
+              {/* État de chargement */}
+              {isLoading && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Card key={i} className="animate-pulse">
+                      <CardContent className="p-4">
+                        <div className="h-4 bg-gray-200 rounded w-1/4 mb-3" />
+                        <div className="h-5 bg-gray-200 rounded w-full mb-2" />
+                        <div className="h-4 bg-gray-200 rounded w-3/4" />
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {/* Erreur */}
+              {isError && (
+                <Card className="border-red-200 bg-red-50">
+                  <CardContent className="pt-6 flex items-center gap-3 text-red-700">
+                    <AlertCircle className="w-5 h-5" />
+                    <div>
+                      <p className="font-medium">Impossible de charger les actualités</p>
+                      <p className="text-sm">Vérifiez votre connexion internet et réessayez.</p>
                     </div>
+                    <Button variant="outline" size="sm" onClick={() => refetch()} className="ml-auto">
+                      Réessayer
+                    </Button>
                   </CardContent>
                 </Card>
+              )}
 
-                {/* Liste des articles */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>
-                      {selectedCategory === 'all' ? 'Toutes les actualités' : 
-                       categories.find(c => c.id === selectedCategory)?.name}
-                    </CardTitle>
-                    <CardDescription>
-                      {filteredNews.length} article(s) trouvé(s)
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {filteredNews.length === 0 ? (
-                      <div className="text-center py-8 text-gray-500">
-                        <Newspaper className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              {/* Articles */}
+              {!isLoading && !isError && (
+                <>
+                  <p className="text-sm text-gray-500">
+                    {filtered.length} article{filtered.length !== 1 ? "s" : ""} trouvé{filtered.length !== 1 ? "s" : ""}
+                  </p>
+                  {filtered.length === 0 ? (
+                    <Card>
+                      <CardContent className="py-12 text-center text-gray-500">
+                        <Newspaper className="w-12 h-12 mx-auto mb-3 opacity-40" />
                         <p>Aucun article trouvé</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        {filteredNews.map((article) => (
-                          <div
-                            key={article.id}
-                            className="p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                            onClick={() => setSelectedArticle(article)}
-                          >
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {filtered.map(article => (
+                        <Card
+                          key={article.id}
+                          className="cursor-pointer hover:shadow-md transition-shadow border hover:border-green-300"
+                          onClick={() => setSelectedArticle(article)}
+                        >
+                          {article.imageUrl && (
+                            <img
+                              src={article.imageUrl}
+                              alt=""
+                              className="w-full h-40 object-cover rounded-t-lg"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                            />
+                          )}
+                          <CardContent className="p-4">
                             <div className="flex items-center gap-2 mb-2">
-                              <Badge className={getCategoryBadgeColor(article.category)}>
+                              <Badge className={`text-xs ${CAT_COLORS[article.category] || "bg-gray-100 text-gray-800"}`}>
                                 {article.category}
                               </Badge>
-                              {article.trending && (
-                                <Badge variant="destructive">
-                                  <TrendingUp className="w-3 h-3 mr-1" />
-                                  Tendance
-                                </Badge>
-                              )}
+                              <span className="text-xs text-gray-500 font-medium">{article.source}</span>
                             </div>
-                            
-                            <h3 className="font-semibold mb-2 hover:text-blue-600 transition-colors">
+                            <h3 className="font-semibold text-sm leading-snug mb-2 line-clamp-3 hover:text-green-700 transition-colors">
                               {article.title}
                             </h3>
-                            <p className="text-gray-600 mb-3 line-clamp-2">{article.summary}</p>
-                            
-                            <div className="flex items-center justify-between text-sm text-gray-500">
-                              <div className="flex items-center gap-4">
-                                <span>Par {article.author}</span>
-                                <span className="flex items-center gap-1">
-                                  <Clock className="w-4 h-4" />
-                                  {formatDate(article.publishedAt)}
-                                </span>
-                              </div>
-                              <span>{article.views} vues</span>
+                            {article.summary && (
+                              <p className="text-xs text-gray-500 line-clamp-2 mb-3">
+                                {stripHtml(article.summary)}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-1 text-xs text-gray-400">
+                              <Clock className="w-3 h-3" />
+                              <span>{formatDate(article.publishedAt)}</span>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
         )}
-
-        {/* Fonctionnalités spéciales Wii U */}
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Lecture optimisée Wii U</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center p-4">
-                <div className="w-12 h-12 mx-auto mb-2 bg-green-100 rounded-full flex items-center justify-center">
-                  <Newspaper className="w-6 h-6 text-green-600" />
-                </div>
-                <h4 className="font-medium mb-1">Mode lecture GamePad</h4>
-                <p className="text-sm text-gray-600">Lisez confortablement sur le GamePad</p>
-              </div>
-              
-              <div className="text-center p-4">
-                <div className="w-12 h-12 mx-auto mb-2 bg-blue-100 rounded-full flex items-center justify-center">
-                  <BookmarkPlus className="w-6 h-6 text-blue-600" />
-                </div>
-                <h4 className="font-medium mb-1">Sauvegarde locale</h4>
-                <p className="text-sm text-gray-600">Articles sauvegardés sur votre console</p>
-              </div>
-              
-              <div className="text-center p-4">
-                <div className="w-12 h-12 mx-auto mb-2 bg-purple-100 rounded-full flex items-center justify-center">
-                  <Share className="w-6 h-6 text-purple-600" />
-                </div>
-                <h4 className="font-medium mb-1">Partage Riiverse</h4>
-                <p className="text-sm text-gray-600">Partagez directement sur Riiverse</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </main>
-      
+
       <Footer />
     </div>
   );

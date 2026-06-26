@@ -6,6 +6,7 @@ import { z } from "zod";
 import { insertPostSchema, insertCommentSchema } from "@shared/schema";
 import { ModBot } from "./modbot";
 import OpenAI from "openai";
+import { XMLParser } from "fast-xml-parser";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -300,6 +301,79 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     } catch (error: any) {
       console.error("Home-GPT error:", error?.message, error?.status, error?.code);
       res.status(500).json({ error: "Erreur lors de la génération de la réponse", detail: error?.message });
+    }
+  });
+
+  // News RSS endpoint
+  app.get(`${apiPrefix}/news`, async (req, res) => {
+    const { category = "all" } = req.query as { category?: string };
+
+    const RSS_SOURCES: Record<string, { url: string; label: string; cat: string }[]> = {
+      gaming: [
+        { url: "https://feeds.feedburner.com/ign/games-all", label: "IGN", cat: "gaming" },
+        { url: "https://www.nintendolife.com/feeds/latest", label: "Nintendo Life", cat: "nintendo" },
+      ],
+      politics: [
+        { url: "https://feeds.bbci.co.uk/news/world/rss.xml", label: "BBC World", cat: "politique" },
+        { url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", label: "NY Times", cat: "politique" },
+      ],
+      tech: [
+        { url: "https://feeds.feedburner.com/TechCrunch", label: "TechCrunch", cat: "tech" },
+        { url: "https://www.theverge.com/rss/index.xml", label: "The Verge", cat: "tech" },
+      ],
+      all: [
+        { url: "https://feeds.feedburner.com/ign/games-all", label: "IGN", cat: "gaming" },
+        { url: "https://www.nintendolife.com/feeds/latest", label: "Nintendo Life", cat: "nintendo" },
+        { url: "https://feeds.bbci.co.uk/news/world/rss.xml", label: "BBC World", cat: "politique" },
+        { url: "https://feeds.feedburner.com/TechCrunch", label: "TechCrunch", cat: "tech" },
+      ],
+    };
+
+    const sources = RSS_SOURCES[category] || RSS_SOURCES.all;
+    const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
+
+    const fetchFeed = async (source: { url: string; label: string; cat: string }) => {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        const response = await fetch(source.url, {
+          signal: controller.signal,
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; HomeNews/1.0)" },
+        });
+        clearTimeout(timeout);
+        if (!response.ok) return [];
+        const xml = await response.text();
+        const parsed = parser.parse(xml);
+
+        // Handle both RSS 2.0 (rss.channel.item) and Atom (feed.entry)
+        const channel = parsed?.rss?.channel || parsed?.feed;
+        const rawItems = channel?.item || channel?.entry || [];
+        const items = Array.isArray(rawItems) ? rawItems : [rawItems];
+
+        return items.slice(0, 8).map((item: any, idx: number) => ({
+          id: `${source.label}-${idx}`,
+          title: item.title?.["#text"] || item.title || "",
+          summary: item.description?.["#text"] || item.description || item.summary?.["#text"] || item.summary || "",
+          url: item.link?.["#text"] || item.link?.["@_href"] || item.link || "",
+          category: source.cat,
+          source: source.label,
+          publishedAt: item.pubDate || item.published || item.updated || new Date().toISOString(),
+          imageUrl: item["media:thumbnail"]?.["@_url"] || item["media:content"]?.["@_url"] || null,
+        }));
+      } catch {
+        return [];
+      }
+    };
+
+    try {
+      const results = await Promise.all(sources.map(fetchFeed));
+      const articles = results.flat().filter((a: any) => a.title);
+      // Sort by date descending
+      articles.sort((a: any, b: any) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+      res.json(articles);
+    } catch (error) {
+      console.error("News fetch error:", error);
+      res.status(500).json({ error: "Impossible de charger les actualités" });
     }
   });
 
