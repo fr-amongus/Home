@@ -18,6 +18,16 @@ import HomeNewsPage from "@/pages/home-news-page";
 import OptionPlusPage from "@/pages/option-plus-page";
 import HomeWeatherPage from "@/pages/home-weather-page";
 import HomeGPTPage from "@/pages/home-gpt-page";
+import HomeSensorPage from "@/pages/home-sensor-page";
+import HomeBackupPage from "@/pages/home-backup-page";
+import HomeTesterPage from "@/pages/home-tester-page";
+import RadioUPage from "@/pages/radio-u-page";
+import ThreeDRadioSPage from "@/pages/3d-radio-s-page";
+import DegatsZonePage from "@/pages/degats-zone-page";
+import MiiMotoPage from "@/pages/mii-moto-page";
+import UrTrophyPage from "@/pages/ur-trophy-page";
+import ThreeDScorePage from "@/pages/3dscore-page";
+import GiveMiiRealYoutubePage from "@/pages/give-mii-real-youtube-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
@@ -39,6 +49,16 @@ function Router() {
       <Route path="/option-plus" component={OptionPlusPage} />
       <Route path="/home-weather" component={HomeWeatherPage} />
       <Route path="/home-gpt" component={HomeGPTPage} />
+      <Route path="/home-sensor" component={HomeSensorPage} />
+      <Route path="/home-backup" component={HomeBackupPage} />
+      <Route path="/home-tester" component={HomeTesterPage} />
+      <Route path="/radio-u" component={RadioUPage} />
+      <Route path="/3d-radio-s" component={ThreeDRadioSPage} />
+      <Route path="/degats-zone" component={DegatsZonePage} />
+      <Route path="/mii-moto" component={MiiMotoPage} />
+      <Route path="/ur-trophy" component={UrTrophyPage} />
+      <Route path="/3dscore" component={ThreeDScorePage} />
+      <Route path="/give-mii-real-youtube" component={GiveMiiRealYoutubePage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
