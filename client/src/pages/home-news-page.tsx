@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Newspaper, Clock, TrendingUp, Globe, Gamepad, Cpu, BookmarkPlus, Share, ExternalLink, RefreshCw, AlertCircle } from "lucide-react";
+import { Newspaper, Clock, TrendingUp, Globe, Gamepad, Cpu, BookmarkPlus, Share, ExternalLink, RefreshCw, AlertCircle, Brain, Home, Gamepad2 } from "lucide-react";
 
 interface NewsArticle {
   id: string;
@@ -21,6 +21,9 @@ interface NewsArticle {
 
 const CATEGORIES = [
   { id: "all", name: "Tout", icon: Globe },
+  { id: "home", name: "Nouveautés Home", icon: Home },
+  { id: "nintendo", name: "Nintendo", icon: Gamepad2 },
+  { id: "ai", name: "Intelligence IA", icon: Brain },
   { id: "gaming", name: "Jeux vidéo", icon: Gamepad },
   { id: "politics", name: "Politique", icon: TrendingUp },
   { id: "tech", name: "Tech", icon: Cpu },
@@ -31,6 +34,18 @@ const CAT_COLORS: Record<string, string> = {
   nintendo: "bg-red-100 text-red-800",
   politique: "bg-blue-100 text-blue-800",
   tech: "bg-orange-100 text-orange-800",
+  "IA": "bg-purple-100 text-purple-800",
+  home: "bg-yellow-100 text-yellow-800",
+};
+
+const SOURCE_DESCRIPTIONS: Record<string, string[]> = {
+  all: ["IGN", "Nintendo Life", "BBC World", "TechCrunch", "The Verge AI"],
+  home: ["home.general.com"],
+  nintendo: ["Nintendo Life", "My Nintendo News"],
+  ai: ["The Verge AI", "VentureBeat AI"],
+  gaming: ["IGN"],
+  politics: ["BBC World"],
+  tech: ["TechCrunch", "The Verge"],
 };
 
 function formatDate(dateString: string) {
@@ -175,11 +190,10 @@ export default function HomeNewsPage() {
               <Card>
                 <CardContent className="pt-4">
                   <div className="space-y-2 text-sm text-gray-600">
-                    <p className="font-semibold text-gray-800">Sources utilisées</p>
-                    <p>• IGN (jeux vidéo)</p>
-                    <p>• Nintendo Life (Nintendo)</p>
-                    <p>• BBC World (monde)</p>
-                    <p>• TechCrunch (tech)</p>
+                    <p className="font-semibold text-gray-800">Sources</p>
+                    {(SOURCE_DESCRIPTIONS[selectedCategory] || SOURCE_DESCRIPTIONS.all).map(src => (
+                      <p key={src}>• {src}</p>
+                    ))}
                   </div>
                 </CardContent>
               </Card>

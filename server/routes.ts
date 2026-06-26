@@ -308,24 +308,99 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
   app.get(`${apiPrefix}/news`, async (req, res) => {
     const { category = "all" } = req.query as { category?: string };
 
+    // Static home ecosystem news (internal updates)
+    const HOME_NEWS = [
+      {
+        id: "home-1",
+        title: "Home News se connecte aux flux RSS en temps réel",
+        summary: "La page Home News récupère désormais les vraies actualités depuis IGN, BBC, Nintendo Life et TechCrunch directement dans votre écosystème.",
+        url: "",
+        category: "home",
+        source: "home.general.com",
+        publishedAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
+        imageUrl: null,
+      },
+      {
+        id: "home-2",
+        title: "TVii+ : 8 nouvelles émissions disponibles",
+        summary: "TVii+ ajoute La Légende du Gaming, Console Wars, Pixel Pals, Mario Kart Championship et 4 autres contenus à son catalogue.",
+        url: "",
+        category: "home",
+        source: "home.general.com",
+        publishedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+        imageUrl: null,
+      },
+      {
+        id: "home-3",
+        title: "Riiverse : correction des commentaires et profils",
+        summary: "Les noms d'utilisateurs s'affichent correctement sur les publications. Les faux commentaires ModBot ont été supprimés.",
+        url: "",
+        category: "home",
+        source: "home.general.com",
+        publishedAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+        imageUrl: null,
+      },
+      {
+        id: "home-4",
+        title: "10 nouvelles applications accessibles dans l'écosystème",
+        summary: "Radio U, 3DScore, Mii Moto, Home Sensor, Ur Trophy, Dégâts de Zone et 4 autres apps sont désormais disponibles via le menu Applications.",
+        url: "",
+        category: "home",
+        source: "home.general.com",
+        publishedAt: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
+        imageUrl: null,
+      },
+      {
+        id: "home-5",
+        title: "Home-GPT propulsé par Groq llama-3.3-70b",
+        summary: "L'assistant IA de l'écosystème utilise maintenant le modèle llama-3.3-70b-versatile via l'API Groq pour des réponses ultra-rapides sur Nintendo.",
+        url: "",
+        category: "home",
+        source: "home.general.com",
+        publishedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        imageUrl: null,
+      },
+      {
+        id: "home-6",
+        title: "Système d'authentification amélioré",
+        summary: "La création de compte accepte désormais des mots de passe à partir de 6 caractères. Les messages d'erreur sont maintenant en français.",
+        url: "",
+        category: "home",
+        source: "home.general.com",
+        publishedAt: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(),
+        imageUrl: null,
+      },
+    ];
+
+    if (category === "home") {
+      return res.json(HOME_NEWS);
+    }
+
     const RSS_SOURCES: Record<string, { url: string; label: string; cat: string }[]> = {
       gaming: [
         { url: "https://feeds.feedburner.com/ign/games-all", label: "IGN", cat: "gaming" },
+      ],
+      nintendo: [
         { url: "https://www.nintendolife.com/feeds/latest", label: "Nintendo Life", cat: "nintendo" },
+        { url: "https://mynintendonews.com/feed/", label: "My Nintendo News", cat: "nintendo" },
       ],
       politics: [
         { url: "https://feeds.bbci.co.uk/news/world/rss.xml", label: "BBC World", cat: "politique" },
-        { url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", label: "NY Times", cat: "politique" },
       ],
       tech: [
         { url: "https://feeds.feedburner.com/TechCrunch", label: "TechCrunch", cat: "tech" },
         { url: "https://www.theverge.com/rss/index.xml", label: "The Verge", cat: "tech" },
+      ],
+      ai: [
+        { url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", label: "The Verge AI", cat: "IA" },
+        { url: "https://venturebeat.com/category/ai/feed/", label: "VentureBeat AI", cat: "IA" },
       ],
       all: [
         { url: "https://feeds.feedburner.com/ign/games-all", label: "IGN", cat: "gaming" },
         { url: "https://www.nintendolife.com/feeds/latest", label: "Nintendo Life", cat: "nintendo" },
         { url: "https://feeds.bbci.co.uk/news/world/rss.xml", label: "BBC World", cat: "politique" },
         { url: "https://feeds.feedburner.com/TechCrunch", label: "TechCrunch", cat: "tech" },
+        { url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", label: "The Verge AI", cat: "IA" },
       ],
     };
 
@@ -335,7 +410,7 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     const fetchFeed = async (source: { url: string; label: string; cat: string }) => {
       try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
+        const timeout = setTimeout(() => controller.abort(), 6000);
         const response = await fetch(source.url, {
           signal: controller.signal,
           headers: { "User-Agent": "Mozilla/5.0 (compatible; HomeNews/1.0)" },
@@ -345,12 +420,11 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
         const xml = await response.text();
         const parsed = parser.parse(xml);
 
-        // Handle both RSS 2.0 (rss.channel.item) and Atom (feed.entry)
         const channel = parsed?.rss?.channel || parsed?.feed;
         const rawItems = channel?.item || channel?.entry || [];
         const items = Array.isArray(rawItems) ? rawItems : [rawItems];
 
-        return items.slice(0, 8).map((item: any, idx: number) => ({
+        return items.slice(0, 10).map((item: any, idx: number) => ({
           id: `${source.label}-${idx}`,
           title: item.title?.["#text"] || item.title || "",
           summary: item.description?.["#text"] || item.description || item.summary?.["#text"] || item.summary || "",
@@ -368,8 +442,12 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     try {
       const results = await Promise.all(sources.map(fetchFeed));
       const articles = results.flat().filter((a: any) => a.title);
-      // Sort by date descending
       articles.sort((a: any, b: any) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+      // For "all", prepend latest home news
+      if (category === "all") {
+        const combined = [...HOME_NEWS.slice(0, 2), ...articles];
+        return res.json(combined);
+      }
       res.json(articles);
     } catch (error) {
       console.error("News fetch error:", error);
