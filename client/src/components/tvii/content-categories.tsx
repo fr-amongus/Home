@@ -7,59 +7,89 @@ interface CategoryItem {
   icon: React.ReactNode;
   iconBgColor: string;
   iconColor: string;
+  activeColor: string;
 }
 
-export function ContentCategories() {
+interface ContentCategoriesProps {
+  selectedCategory?: string;
+  onCategorySelect?: (id: string) => void;
+}
+
+export function ContentCategories({ selectedCategory, onCategorySelect }: ContentCategoriesProps) {
   const categories: CategoryItem[] = [
     {
       id: "gaming",
       name: "Gaming",
-      icon: <Gamepad className="text-primary text-2xl" />,
+      icon: <Gamepad className="w-8 h-8" />,
       iconBgColor: "bg-red-100",
-      iconColor: "text-primary"
+      iconColor: "text-red-600",
+      activeColor: "border-red-600 bg-red-50"
     },
     {
       id: "movies",
-      name: "Movies",
-      icon: <Film className="text-secondary text-2xl" />,
+      name: "Films",
+      icon: <Film className="w-8 h-8" />,
       iconBgColor: "bg-blue-100",
-      iconColor: "text-secondary"
+      iconColor: "text-blue-600",
+      activeColor: "border-blue-600 bg-blue-50"
     },
     {
       id: "tvshows",
-      name: "TV Shows",
-      icon: <Tv className="text-purple-600 text-2xl" />,
+      name: "Séries TV",
+      icon: <Tv className="w-8 h-8" />,
       iconBgColor: "bg-purple-100",
-      iconColor: "text-purple-600"
+      iconColor: "text-purple-600",
+      activeColor: "border-purple-600 bg-purple-50"
     },
     {
       id: "kids",
       name: "Kids",
-      icon: <Baby className="text-green-600 text-2xl" />,
+      icon: <Baby className="w-8 h-8" />,
       iconBgColor: "bg-green-100",
-      iconColor: "text-green-600"
+      iconColor: "text-green-600",
+      activeColor: "border-green-600 bg-green-50"
     }
   ];
 
   return (
     <div className="mb-8">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold text-[#333333]">Categories</h2>
-        <a href="#" className="text-secondary hover:underline">See All</a>
-      </div>
-      
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {categories.map((category) => (
-          <Card 
-            key={category.id}
-            className="nintendo-card p-4 text-center cursor-pointer hover:shadow-lg transition-shadow"
+        <h2 className="text-2xl font-bold text-[#333333]">Catégories</h2>
+        {selectedCategory && (
+          <button
+            onClick={() => onCategorySelect?.("")}
+            className="text-sm text-gray-500 hover:text-gray-800 underline"
           >
-            <div className={`w-16 h-16 mx-auto rounded-full ${category.iconBgColor} flex items-center justify-center mb-2`}>
-              {category.icon}
-            </div>
-            <h3 className="font-bold text-[#333333]">{category.name}</h3>
-          </Card>
-        ))}
+            ← Retour à l'accueil
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {categories.map((category) => {
+          const isActive = selectedCategory === category.id;
+          return (
+            <Card
+              key={category.id}
+              onClick={() => onCategorySelect?.(isActive ? "" : category.id)}
+              className={`p-4 text-center cursor-pointer transition-all duration-200 hover:shadow-lg border-2 ${
+                isActive
+                  ? `${category.activeColor} border-current shadow-md`
+                  : "border-transparent hover:-translate-y-1"
+              }`}
+            >
+              <div className={`w-16 h-16 mx-auto rounded-full ${category.iconBgColor} ${category.iconColor} flex items-center justify-center mb-2`}>
+                {category.icon}
+              </div>
+              <h3 className={`font-bold ${isActive ? category.iconColor : "text-[#333333]"}`}>
+                {category.name}
+              </h3>
+              {isActive && (
+                <p className="text-xs text-gray-500 mt-1">En cours</p>
+              )}
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

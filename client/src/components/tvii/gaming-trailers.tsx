@@ -1,0 +1,257 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Play, X, Clock } from "lucide-react";
+
+interface Trailer {
+  id: string;
+  youtubeId: string;
+  title: string;
+  publisher: string;
+  platform: string;
+  year: string;
+  duration: string;
+  tag?: string;
+}
+
+const TRAILERS: Trailer[] = [
+  {
+    id: "smw",
+    youtubeId: "Va1KF58aMgI",
+    title: "Super Mario Bros. Wonder",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch",
+    year: "2023",
+    duration: "3:14",
+    tag: "Nintendo"
+  },
+  {
+    id: "totk",
+    youtubeId: "uHGShqcAHlQ",
+    title: "The Legend of Zelda: Tears of the Kingdom",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch",
+    year: "2023",
+    duration: "2:32",
+    tag: "Nintendo"
+  },
+  {
+    id: "mk8d",
+    youtubeId: "vGKrKivuvzU",
+    title: "Mario Kart 8 Deluxe",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch",
+    year: "2017",
+    duration: "2:40",
+    tag: "Nintendo"
+  },
+  {
+    id: "smo",
+    youtubeId: "wGQHQc_3ycE",
+    title: "Super Mario Odyssey",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch",
+    year: "2017",
+    duration: "3:51",
+    tag: "Nintendo"
+  },
+  {
+    id: "splatoon3",
+    youtubeId: "PZosnAsBrw4",
+    title: "Splatoon 3",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch",
+    year: "2022",
+    duration: "3:12",
+    tag: "Nintendo"
+  },
+  {
+    id: "pokemon",
+    youtubeId: "V0S4oAw9iBo",
+    title: "Pokémon Scarlet & Violet",
+    publisher: "Game Freak",
+    platform: "Nintendo Switch",
+    year: "2022",
+    duration: "3:22",
+    tag: "Nintendo"
+  },
+  {
+    id: "kirby",
+    youtubeId: "SUPGzDOEOoo",
+    title: "Kirby and the Forgotten Land",
+    publisher: "HAL Laboratory",
+    platform: "Nintendo Switch",
+    year: "2022",
+    duration: "2:27",
+    tag: "Nintendo"
+  },
+  {
+    id: "metroid",
+    youtubeId: "NKYjWQlDYB8",
+    title: "Metroid Dread",
+    publisher: "MercurySteam",
+    platform: "Nintendo Switch",
+    year: "2021",
+    duration: "3:03",
+    tag: "Nintendo"
+  },
+  {
+    id: "acnh",
+    youtubeId: "_3MHdFMFWVE",
+    title: "Animal Crossing: New Horizons",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch",
+    year: "2020",
+    duration: "4:27",
+    tag: "Nintendo"
+  },
+  {
+    id: "fe",
+    youtubeId: "VkdM5e6LIKU",
+    title: "Fire Emblem Engage",
+    publisher: "Intelligent Systems",
+    platform: "Nintendo Switch",
+    year: "2023",
+    duration: "4:15",
+    tag: "Nintendo"
+  },
+  {
+    id: "xenoblade3",
+    youtubeId: "K0XfnPGnkFs",
+    title: "Xenoblade Chronicles 3",
+    publisher: "Monolith Soft",
+    platform: "Nintendo Switch",
+    year: "2022",
+    duration: "4:09",
+    tag: "Nintendo"
+  },
+  {
+    id: "botw",
+    youtubeId: "zw47_q9wbBE",
+    title: "The Legend of Zelda: Breath of the Wild",
+    publisher: "Nintendo",
+    platform: "Nintendo Switch / Wii U",
+    year: "2017",
+    duration: "3:52",
+    tag: "Classique"
+  },
+];
+
+interface VideoModalProps {
+  trailer: Trailer;
+  onClose: () => void;
+}
+
+function VideoModal({ trailer, onClose }: VideoModalProps) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-4xl bg-black rounded-xl overflow-hidden shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 py-3 bg-gray-900">
+          <div>
+            <p className="text-white font-bold text-lg">{trailer.title}</p>
+            <p className="text-gray-400 text-sm">{trailer.publisher} · {trailer.platform} · {trailer.year}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white transition-colors p-1 rounded-full hover:bg-gray-700"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+        <div className="aspect-video w-full">
+          <iframe
+            src={`https://www.youtube.com/embed/${trailer.youtubeId}?autoplay=1&rel=0`}
+            title={trailer.title}
+            className="w-full h-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function GamingTrailers() {
+  const [activeTrailer, setActiveTrailer] = useState<Trailer | null>(null);
+  const [filter, setFilter] = useState<string>("all");
+
+  const filters = [
+    { id: "all", label: "Tous" },
+    { id: "Nintendo", label: "Nintendo" },
+    { id: "Classique", label: "Classiques" },
+  ];
+
+  const filtered = filter === "all" ? TRAILERS : TRAILERS.filter(t => t.tag === filter);
+
+  return (
+    <div className="mb-8">
+      {activeTrailer && (
+        <VideoModal trailer={activeTrailer} onClose={() => setActiveTrailer(null)} />
+      )}
+
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-2xl font-bold text-[#333333]">🎮 Bandes-annonces Gaming</h2>
+        <div className="flex gap-2">
+          {filters.map(f => (
+            <button
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                filter === f.id
+                  ? "bg-red-600 text-white"
+                  : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {filtered.map((trailer) => (
+          <Card
+            key={trailer.id}
+            className="overflow-hidden cursor-pointer group hover:shadow-xl transition-all duration-200 hover:-translate-y-1"
+            onClick={() => setActiveTrailer(trailer)}
+          >
+            <div className="relative aspect-video bg-gray-900">
+              <img
+                src={`https://img.youtube.com/vi/${trailer.youtubeId}/hqdefault.jpg`}
+                alt={trailer.title}
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                  <Play className="w-7 h-7 text-red-600 ml-1" fill="currentColor" />
+                </div>
+              </div>
+              {trailer.tag && (
+                <Badge className="absolute top-2 left-2 bg-red-600 text-white text-xs">
+                  {trailer.tag}
+                </Badge>
+              )}
+              <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+                <Clock className="w-3 h-3" />
+                {trailer.duration}
+              </div>
+            </div>
+            <div className="p-3">
+              <h3 className="font-bold text-[#333333] text-sm leading-tight line-clamp-2">{trailer.title}</h3>
+              <p className="text-gray-500 text-xs mt-1">{trailer.publisher} · {trailer.year}</p>
+              <p className="text-gray-400 text-xs">{trailer.platform}</p>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

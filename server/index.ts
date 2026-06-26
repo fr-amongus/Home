@@ -16,7 +16,8 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:"],
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // unsafe-eval needed for Vite in dev
-      connectSrc: ["'self'", "ws:", "wss:"],
+      connectSrc: ["'self'", "ws:", "wss:", "https:"],
+      frameSrc: ["'self'", "https://www.youtube.com", "https://youtube.com"],
     },
   },
   crossOriginEmbedderPolicy: false, // Needed for Vite HMR
