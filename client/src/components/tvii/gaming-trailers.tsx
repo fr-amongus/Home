@@ -15,6 +15,7 @@ interface Trailer {
 }
 
 const TRAILERS: Trailer[] = [
+  // ── Nintendo ──
   {
     id: "smw",
     youtubeId: "88JL-WM_kV0",
@@ -133,7 +134,128 @@ const TRAILERS: Trailer[] = [
     platform: "Nintendo Switch / Wii U",
     year: "2017",
     duration: "3:52",
-    tag: "Classique"
+    tag: "Nintendo"
+  },
+  // ── PlayStation ──
+  {
+    id: "ps5-launch",
+    youtubeId: "3-licKh1MrA",
+    title: "PlayStation 5 — Lancement Officiel",
+    publisher: "Sony PlayStation",
+    platform: "PlayStation 5",
+    year: "2020",
+    duration: "2:01",
+    tag: "PlayStation"
+  },
+  {
+    id: "gow-ragnarok",
+    youtubeId: "EE-4GvjKcfs",
+    title: "God of War: Ragnarök",
+    publisher: "Santa Monica Studio",
+    platform: "PlayStation 4 / 5",
+    year: "2022",
+    duration: "3:21",
+    tag: "PlayStation"
+  },
+  {
+    id: "spiderman2",
+    youtubeId: "43iY_HsA954",
+    title: "Marvel's Spider-Man 2",
+    publisher: "Insomniac Games",
+    platform: "PlayStation 5",
+    year: "2023",
+    duration: "3:44",
+    tag: "PlayStation"
+  },
+  {
+    id: "gt7",
+    youtubeId: "oz-O74SmTSQ",
+    title: "Gran Turismo 7",
+    publisher: "Polyphony Digital",
+    platform: "PlayStation 4 / 5",
+    year: "2022",
+    duration: "3:16",
+    tag: "PlayStation"
+  },
+  {
+    id: "horizon-fw",
+    youtubeId: "WpgXz5Z9v-U",
+    title: "Horizon Forbidden West",
+    publisher: "Guerrilla Games",
+    platform: "PlayStation 4 / 5",
+    year: "2022",
+    duration: "4:48",
+    tag: "PlayStation"
+  },
+  {
+    id: "ratchet",
+    youtubeId: "zW9D2I8Fgmk",
+    title: "Ratchet & Clank: Rift Apart",
+    publisher: "Insomniac Games",
+    platform: "PlayStation 5",
+    year: "2021",
+    duration: "4:05",
+    tag: "PlayStation"
+  },
+  {
+    id: "dualsense",
+    youtubeId: "DXF_-yCNV9I",
+    title: "DualSense — Manette PS5",
+    publisher: "Sony PlayStation",
+    platform: "Accessoire PS5",
+    year: "2020",
+    duration: "1:41",
+    tag: "PlayStation"
+  },
+  {
+    id: "ghost",
+    youtubeId: "iqysmS4lxwQ",
+    title: "Ghost of Tsushima",
+    publisher: "Sucker Punch Productions",
+    platform: "PlayStation 4 / 5",
+    year: "2020",
+    duration: "2:39",
+    tag: "PlayStation"
+  },
+  {
+    id: "demons-souls",
+    youtubeId: "vsaiPgHgqdY",
+    title: "Demon's Souls",
+    publisher: "Bluepoint Games",
+    platform: "PlayStation 5",
+    year: "2020",
+    duration: "3:03",
+    tag: "PlayStation"
+  },
+  {
+    id: "returnal",
+    youtubeId: "k4nSLa8a588",
+    title: "Returnal",
+    publisher: "Housemarque",
+    platform: "PlayStation 5",
+    year: "2021",
+    duration: "3:22",
+    tag: "PlayStation"
+  },
+  {
+    id: "astros",
+    youtubeId: "lu5VXrEqgco",
+    title: "Astro's Playroom",
+    publisher: "Team Asobi",
+    platform: "PlayStation 5",
+    year: "2020",
+    duration: "1:26",
+    tag: "PlayStation"
+  },
+  {
+    id: "psvr2",
+    youtubeId: "_yF306EUQzk",
+    title: "PlayStation VR2",
+    publisher: "Sony PlayStation",
+    platform: "Accessoire PS5",
+    year: "2023",
+    duration: "2:16",
+    tag: "PlayStation"
   },
 ];
 
@@ -184,8 +306,8 @@ export function GamingTrailers() {
 
   const filters = [
     { id: "all", label: "Tous" },
-    { id: "Nintendo", label: "Nintendo" },
-    { id: "Classique", label: "Classiques" },
+    { id: "Nintendo", label: "🎮 Nintendo" },
+    { id: "PlayStation", label: "🎮 PlayStation" },
   ];
 
   const filtered = filter === "all" ? TRAILERS : TRAILERS.filter(t => t.tag === filter);
