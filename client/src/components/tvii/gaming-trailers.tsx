@@ -17,27 +17,27 @@ interface Trailer {
 const TRAILERS: Trailer[] = [
   {
     id: "smw",
-    youtubeId: "Va1KF58aMgI",
+    youtubeId: "88JL-WM_kV0",
     title: "Super Mario Bros. Wonder",
     publisher: "Nintendo",
     platform: "Nintendo Switch",
     year: "2023",
-    duration: "3:14",
+    duration: "2:56",
     tag: "Nintendo"
   },
   {
     id: "totk",
-    youtubeId: "uHGShqcAHlQ",
+    youtubeId: "JC4xFWEuTCs",
     title: "The Legend of Zelda: Tears of the Kingdom",
     publisher: "Nintendo",
     platform: "Nintendo Switch",
     year: "2023",
-    duration: "2:32",
+    duration: "3:28",
     tag: "Nintendo"
   },
   {
     id: "mk8d",
-    youtubeId: "vGKrKivuvzU",
+    youtubeId: "jsTRUxzEl9U",
     title: "Mario Kart 8 Deluxe",
     publisher: "Nintendo",
     platform: "Nintendo Switch",
@@ -47,7 +47,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "smo",
-    youtubeId: "wGQHQc_3ycE",
+    youtubeId: "UVsm4zsbaPg",
     title: "Super Mario Odyssey",
     publisher: "Nintendo",
     platform: "Nintendo Switch",
@@ -57,7 +57,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "splatoon3",
-    youtubeId: "PZosnAsBrw4",
+    youtubeId: "GUYDXVDLmns",
     title: "Splatoon 3",
     publisher: "Nintendo",
     platform: "Nintendo Switch",
@@ -67,7 +67,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "pokemon",
-    youtubeId: "V0S4oAw9iBo",
+    youtubeId: "tfQj1aQz8d8",
     title: "Pokémon Scarlet & Violet",
     publisher: "Game Freak",
     platform: "Nintendo Switch",
@@ -77,7 +77,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "kirby",
-    youtubeId: "SUPGzDOEOoo",
+    youtubeId: "H3LAkr0ANgw",
     title: "Kirby and the Forgotten Land",
     publisher: "HAL Laboratory",
     platform: "Nintendo Switch",
@@ -87,7 +87,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "metroid",
-    youtubeId: "NKYjWQlDYB8",
+    youtubeId: "AOvefm5U250",
     title: "Metroid Dread",
     publisher: "MercurySteam",
     platform: "Nintendo Switch",
@@ -97,7 +97,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "acnh",
-    youtubeId: "_3MHdFMFWVE",
+    youtubeId: "xi2A8Z1GUtw",
     title: "Animal Crossing: New Horizons",
     publisher: "Nintendo",
     platform: "Nintendo Switch",
@@ -107,7 +107,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "fe",
-    youtubeId: "VkdM5e6LIKU",
+    youtubeId: "rAabhT6ARUQ",
     title: "Fire Emblem Engage",
     publisher: "Intelligent Systems",
     platform: "Nintendo Switch",
@@ -117,7 +117,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "xenoblade3",
-    youtubeId: "K0XfnPGnkFs",
+    youtubeId: "t-iNpDKuYb8",
     title: "Xenoblade Chronicles 3",
     publisher: "Monolith Soft",
     platform: "Nintendo Switch",
@@ -127,7 +127,7 @@ const TRAILERS: Trailer[] = [
   },
   {
     id: "botw",
-    youtubeId: "zw47_q9wbBE",
+    youtubeId: "1rPxiXXxftE",
     title: "The Legend of Zelda: Breath of the Wild",
     publisher: "Nintendo",
     platform: "Nintendo Switch / Wii U",
