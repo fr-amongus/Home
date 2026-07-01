@@ -136,6 +136,127 @@ const TRAILERS: Trailer[] = [
     duration: "3:52",
     tag: "Nintendo"
   },
+  // ── Xbox ──
+  {
+    id: "xbox-series-x",
+    youtubeId: "ghf-Ee7A6yU",
+    title: "Xbox Series X — Lancement Officiel",
+    publisher: "Microsoft Xbox",
+    platform: "Xbox Series X",
+    year: "2020",
+    duration: "1:54",
+    tag: "Xbox"
+  },
+  {
+    id: "halo-infinite",
+    youtubeId: "e4cszcDNyqA",
+    title: "Halo Infinite",
+    publisher: "343 Industries",
+    platform: "Xbox Series X|S / PC",
+    year: "2021",
+    duration: "3:12",
+    tag: "Xbox"
+  },
+  {
+    id: "forza-h5",
+    youtubeId: "yj1r_R6MDOE",
+    title: "Forza Horizon 5",
+    publisher: "Playground Games",
+    platform: "Xbox Series X|S / PC",
+    year: "2021",
+    duration: "4:03",
+    tag: "Xbox"
+  },
+  {
+    id: "forza-motorsport",
+    youtubeId: "Yd96SmBeAz8",
+    title: "Forza Motorsport (2023)",
+    publisher: "Turn 10 Studios",
+    platform: "Xbox Series X|S / PC",
+    year: "2023",
+    duration: "3:41",
+    tag: "Xbox"
+  },
+  {
+    id: "starfield",
+    youtubeId: "qfMjtWnnarw",
+    title: "Starfield",
+    publisher: "Bethesda Game Studios",
+    platform: "Xbox Series X|S / PC",
+    year: "2023",
+    duration: "3:09",
+    tag: "Xbox"
+  },
+  {
+    id: "msfs2024",
+    youtubeId: "jwI5VZo-wNc",
+    title: "Microsoft Flight Simulator 2024",
+    publisher: "Asobo Studio",
+    platform: "Xbox Series X|S / PC",
+    year: "2024",
+    duration: "2:58",
+    tag: "Xbox"
+  },
+  {
+    id: "indiana-jones",
+    youtubeId: "j4uYe0KYrU8",
+    title: "Indiana Jones and the Great Circle",
+    publisher: "MachineGames",
+    platform: "Xbox Series X|S / PC",
+    year: "2024",
+    duration: "3:27",
+    tag: "Xbox"
+  },
+  {
+    id: "hellblade2",
+    youtubeId: "3VYGOkMnGCE",
+    title: "Senua's Saga: Hellblade II",
+    publisher: "Ninja Theory",
+    platform: "Xbox Series X|S / PC",
+    year: "2024",
+    duration: "4:22",
+    tag: "Xbox"
+  },
+  {
+    id: "avowed",
+    youtubeId: "4YEKb4i3Pbw",
+    title: "Avowed",
+    publisher: "Obsidian Entertainment",
+    platform: "Xbox Series X|S / PC",
+    year: "2025",
+    duration: "3:55",
+    tag: "Xbox"
+  },
+  {
+    id: "xbox-design",
+    youtubeId: "VgwTSi66GaY",
+    title: "Xbox Series X — Design & Hardware",
+    publisher: "Microsoft Xbox",
+    platform: "Xbox Series X",
+    year: "2020",
+    duration: "1:20",
+    tag: "Xbox"
+  },
+  {
+    id: "minecraft-legends",
+    youtubeId: "oh2pvWTSJp0",
+    title: "Minecraft Legends",
+    publisher: "Mojang / Blackbird Interactive",
+    platform: "Xbox / PC / Switch / PS",
+    year: "2023",
+    duration: "2:44",
+    tag: "Xbox"
+  },
+  {
+    id: "sea-of-thieves",
+    youtubeId: "qP7nrOXvOpY",
+    title: "Sea of Thieves",
+    publisher: "Rare",
+    platform: "Xbox / PC / PS5",
+    year: "2018",
+    duration: "3:01",
+    tag: "Xbox"
+  },
   // ── PlayStation ──
   {
     id: "ps5-launch",
@@ -307,6 +428,7 @@ export function GamingTrailers() {
   const filters = [
     { id: "all", label: "Tous" },
     { id: "Nintendo", label: "🎮 Nintendo" },
+    { id: "Xbox", label: "🎮 Xbox" },
     { id: "PlayStation", label: "🎮 PlayStation" },
   ];
 
