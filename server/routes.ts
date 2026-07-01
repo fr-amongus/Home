@@ -7,6 +7,12 @@ import { insertPostSchema, insertCommentSchema } from "@shared/schema";
 import { ModBot } from "./modbot";
 import OpenAI from "openai";
 import { XMLParser } from "fast-xml-parser";
+import multer from "multer";
+import { Client as ObjectStorageClient } from "@replit/object-storage";
+import { randomUUID } from "crypto";
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const objectStorage = new ObjectStorageClient();
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -49,6 +55,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching activities:", error);
       res.status(500).json({ error: "Failed to fetch activities" });
     }
+  });
+
+  // File upload endpoint (App Storage)
+  app.post(`${apiPrefix}/upload`, upload.single("file"), async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (!req.file) return res.status(400).json({ error: "No file provided" });
+
+    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    if (!allowed.includes(req.file.mimetype)) {
+      return res.status(400).json({ error: "Type de fichier non supporté. JPEG, PNG, GIF ou WebP uniquement." });
+    }
+
+    const ext = req.file.originalname.split(".").pop() || "jpg";
+    const key = `posts/${randomUUID()}.${ext}`;
+
+    const result = await objectStorage.uploadFromBuffer(key, req.file.buffer, {
+      contentType: req.file.mimetype,
+    });
+
+    if (!result.ok) {
+      console.error("Object storage upload error:", result.error);
+      return res.status(500).json({ error: "Échec de l'upload" });
+    }
+
+    res.json({ url: `/api/images/${encodeURIComponent(key)}` });
+  });
+
+  // Image serving from App Storage
+  app.get(`${apiPrefix}/images/*`, async (req: any, res) => {
+    const key = decodeURIComponent(req.params[0]);
+    const result = await objectStorage.downloadAsBuffer(key);
+    if (!result.ok || !result.value) {
+      return res.status(404).json({ error: "Image non trouvée" });
+    }
+    const ext = key.split(".").pop() || "jpg";
+    const mimeMap: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" };
+    res.setHeader("Content-Type", mimeMap[ext] || "image/jpeg");
+    res.setHeader("Cache-Control", "public, max-age=31536000");
+    res.send(result.value);
   });
 
   // Riiverse posts
