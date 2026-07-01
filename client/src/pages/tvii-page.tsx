@@ -9,13 +9,19 @@ import { ContinueWatching } from "@/components/tvii/continue-watching";
 import { ConnectedServices } from "@/components/tvii/connected-services";
 import { GamingTrailers } from "@/components/tvii/gaming-trailers";
 
-export default function TviiPage() {
-  const [currentView, setCurrentView] = useState<'browse' | 'watchlist' | 'services'>('browse');
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
+type View = "browse" | "watchlist" | "services";
 
-  const handleCategorySelect = (id: string) => {
-    setSelectedCategory(id);
-  };
+const COMING_SOON: Record<string, { emoji: string; label: string }> = {
+  movies:  { emoji: "🎬", label: "Films" },
+  tvshows: { emoji: "📺", label: "Séries TV" },
+  kids:    { emoji: "🧒", label: "Kids" },
+};
+
+export default function TviiPage() {
+  const [view, setView]     = useState<View>("browse");
+  const [category, setCat]  = useState("");
+
+  const switchView = (v: View) => { setView(v); setCat(""); };
 
   return (
     <div className="bg-[#F0F0F0] min-h-screen">
@@ -23,52 +29,53 @@ export default function TviiPage() {
 
       <main className="container mx-auto py-8 px-4">
         <TviiHeader
-          onViewWatchlist={() => { setCurrentView('watchlist'); setSelectedCategory(""); }}
-          onBrowse={() => { setCurrentView('browse'); setSelectedCategory(""); }}
-          onViewServices={() => { setCurrentView('services'); setSelectedCategory(""); }}
+          onViewWatchlist={() => switchView("watchlist")}
+          onBrowse={() => switchView("browse")}
+          onViewServices={() => switchView("services")}
         />
 
-        {currentView === 'browse' && (
-          <>
-            {!selectedCategory && <FeaturedContent />}
-            <ContentCategories
-              selectedCategory={selectedCategory}
-              onCategorySelect={handleCategorySelect}
-            />
-            {selectedCategory === "gaming" && <GamingTrailers />}
-            {selectedCategory === "movies" && (
-              <div className="mb-8 p-8 bg-white rounded-xl text-center text-gray-500 border-2 border-dashed border-gray-300">
-                <p className="text-4xl mb-3">🎬</p>
-                <p className="text-lg font-semibold">Films — Bientôt disponible</p>
-                <p className="text-sm mt-1">Cette section arrive prochainement dans TVii+.</p>
-              </div>
-            )}
-            {selectedCategory === "tvshows" && (
-              <div className="mb-8 p-8 bg-white rounded-xl text-center text-gray-500 border-2 border-dashed border-gray-300">
-                <p className="text-4xl mb-3">📺</p>
-                <p className="text-lg font-semibold">Séries TV — Bientôt disponible</p>
-                <p className="text-sm mt-1">Cette section arrive prochainement dans TVii+.</p>
-              </div>
-            )}
-            {selectedCategory === "kids" && (
-              <div className="mb-8 p-8 bg-white rounded-xl text-center text-gray-500 border-2 border-dashed border-gray-300">
-                <p className="text-4xl mb-3">🧒</p>
-                <p className="text-lg font-semibold">Kids — Bientôt disponible</p>
-                <p className="text-sm mt-1">Cette section arrive prochainement dans TVii+.</p>
-              </div>
-            )}
-            {!selectedCategory && <RecommendedShows />}
-          </>
-        )}
+        {/* ── Browse ── */}
+        <div style={{ display: view === "browse" ? undefined : "none" }}>
+          <div style={{ display: !category ? undefined : "none" }}>
+            <FeaturedContent />
+          </div>
 
-        {currentView === 'watchlist' && (
-          <>
-            <ContinueWatching />
+          <ContentCategories
+            selectedCategory={category}
+            onCategorySelect={setCat}
+          />
+
+          {/* Gaming */}
+          <div style={{ display: category === "gaming" ? undefined : "none" }}>
+            <GamingTrailers />
+          </div>
+
+          {/* Coming-soon categories */}
+          {Object.entries(COMING_SOON).map(([id, { emoji, label }]) => (
+            <div key={id} style={{ display: category === id ? undefined : "none" }}>
+              <div className="mb-8 p-8 bg-white rounded-xl text-center text-gray-500 border-2 border-dashed border-gray-300">
+                <p className="text-4xl mb-3">{emoji}</p>
+                <p className="text-lg font-semibold">{label} — Bientôt disponible</p>
+                <p className="text-sm mt-1">Cette section arrive prochainement dans TVii+.</p>
+              </div>
+            </div>
+          ))}
+
+          <div style={{ display: !category ? undefined : "none" }}>
             <RecommendedShows />
-          </>
-        )}
+          </div>
+        </div>
 
-        {currentView === 'services' && <ConnectedServices />}
+        {/* ── Watchlist ── */}
+        <div style={{ display: view === "watchlist" ? undefined : "none" }}>
+          <ContinueWatching />
+          <RecommendedShows />
+        </div>
+
+        {/* ── Services ── */}
+        <div style={{ display: view === "services" ? undefined : "none" }}>
+          <ConnectedServices />
+        </div>
       </main>
 
       <Footer />
