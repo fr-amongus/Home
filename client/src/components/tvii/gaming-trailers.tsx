@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Play, X, Clock } from "lucide-react";
@@ -386,9 +387,19 @@ interface VideoModalProps {
 }
 
 function VideoModal({ trailer, onClose }: VideoModalProps) {
-  return (
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
       onClick={onClose}
     >
       <div
@@ -417,7 +428,8 @@ function VideoModal({ trailer, onClose }: VideoModalProps) {
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
