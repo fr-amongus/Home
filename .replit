@@ -41,3 +41,7 @@ integrations = ["javascript_websocket:1.0.0", "javascript_openai_ai_integrations
 
 [objectStorage]
 defaultBucketID = "replit-objstore-00ae5d5d-afe4-46d5-909f-f130c0490650"
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
