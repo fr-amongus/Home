@@ -503,6 +503,139 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     }
   });
 
+  // ── Home Weather ──────────────────────────────────────────────────────────
+  app.get(`${apiPrefix}/weather`, async (req, res) => {
+    try {
+      let lat: number, lon: number, locationName: string;
+
+      if (req.query.city) {
+        // Geocode city name via Nominatim (OpenStreetMap)
+        const geoUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(req.query.city as string)}&format=json&limit=1&accept-language=fr`;
+        const geoRes = await fetch(geoUrl, { headers: { "User-Agent": "HomeWeather/1.0" } });
+        const geoData: any[] = await geoRes.json();
+        if (!geoData.length) return res.status(404).json({ error: "Ville introuvable" });
+        lat = parseFloat(geoData[0].lat);
+        lon = parseFloat(geoData[0].lon);
+        // Extract city/country from display_name
+        const parts = geoData[0].display_name.split(", ");
+        locationName = parts.slice(0, 2).join(", ");
+      } else if (req.query.lat && req.query.lon) {
+        lat = parseFloat(req.query.lat as string);
+        lon = parseFloat(req.query.lon as string);
+        // Reverse geocode
+        const rgUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=fr`;
+        const rgRes = await fetch(rgUrl, { headers: { "User-Agent": "HomeWeather/1.0" } });
+        const rgData: any = await rgRes.json();
+        const addr = rgData.address || {};
+        locationName = [addr.city || addr.town || addr.village || addr.county, addr.country].filter(Boolean).join(", ");
+      } else {
+        return res.status(400).json({ error: "Fournissez city ou lat/lon" });
+      }
+
+      // Open-Meteo API — free, no key required
+      const weatherUrl = [
+        `https://api.open-meteo.com/v1/forecast`,
+        `?latitude=${lat}&longitude=${lon}`,
+        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,visibility`,
+        `&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset`,
+        `&hourly=temperature_2m,weather_code,precipitation_probability`,
+        `&timezone=auto&forecast_days=7`,
+      ].join("");
+
+      const wRes = await fetch(weatherUrl);
+      const wData: any = await wRes.json();
+
+      if (wData.error) return res.status(500).json({ error: wData.reason || "Erreur Open-Meteo" });
+
+      // Map WMO weather codes → label + emoji
+      const WMO: Record<number, { label: string; emoji: string }> = {
+        0: { label: "Ciel dégagé", emoji: "☀️" },
+        1: { label: "Principalement dégagé", emoji: "🌤️" },
+        2: { label: "Partiellement nuageux", emoji: "⛅" },
+        3: { label: "Couvert", emoji: "☁️" },
+        45: { label: "Brouillard", emoji: "🌫️" },
+        48: { label: "Brouillard givrant", emoji: "🌫️" },
+        51: { label: "Bruine légère", emoji: "🌦️" },
+        53: { label: "Bruine modérée", emoji: "🌦️" },
+        55: { label: "Bruine dense", emoji: "🌧️" },
+        61: { label: "Pluie légère", emoji: "🌧️" },
+        63: { label: "Pluie modérée", emoji: "🌧️" },
+        65: { label: "Pluie forte", emoji: "🌧️" },
+        71: { label: "Neige légère", emoji: "❄️" },
+        73: { label: "Neige modérée", emoji: "❄️" },
+        75: { label: "Forte neige", emoji: "❄️" },
+        77: { label: "Grains de neige", emoji: "🌨️" },
+        80: { label: "Averses légères", emoji: "🌦️" },
+        81: { label: "Averses modérées", emoji: "🌦️" },
+        82: { label: "Averses violentes", emoji: "⛈️" },
+        85: { label: "Averses de neige légères", emoji: "🌨️" },
+        86: { label: "Averses de neige fortes", emoji: "🌨️" },
+        95: { label: "Orage", emoji: "⛈️" },
+        96: { label: "Orage avec grêle", emoji: "⛈️" },
+        99: { label: "Orage violent", emoji: "⛈️" },
+      };
+      const wmo = (code: number) => WMO[code] ?? { label: "Inconnu", emoji: "❓" };
+
+      const c = wData.current;
+      const d = wData.daily;
+      const h = wData.hourly;
+
+      // Find current hour index for next 24h hourly
+      const nowIso = c.time; // e.g. "2025-07-01T14:00"
+      const nowIdx = (h.time as string[]).findIndex((t: string) => t >= nowIso);
+      const hourly24 = Array.from({ length: 24 }, (_, i) => {
+        const idx = (nowIdx + i) < h.time.length ? nowIdx + i : -1;
+        if (idx < 0) return null;
+        return {
+          time: h.time[idx].slice(11, 16), // HH:MM
+          temp: Math.round(h.temperature_2m[idx]),
+          pop: h.precipitation_probability[idx] ?? 0,
+          ...wmo(h.weather_code[idx]),
+        };
+      }).filter(Boolean);
+
+      const daily7 = (d.time as string[]).map((date: string, i: number) => {
+        const dt = new Date(date);
+        const dayNames = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+        return {
+          date,
+          day: i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : dayNames[dt.getDay()],
+          high: Math.round(d.temperature_2m_max[i]),
+          low: Math.round(d.temperature_2m_min[i]),
+          precipitation: Math.round(d.precipitation_sum[i] * 10) / 10,
+          windMax: Math.round(d.wind_speed_10m_max[i]),
+          uvMax: Math.round(d.uv_index_max[i] ?? 0),
+          sunrise: d.sunrise[i]?.slice(11, 16) ?? "--",
+          sunset: d.sunset[i]?.slice(11, 16) ?? "--",
+          ...wmo(d.weather_code[i]),
+        };
+      });
+
+      res.json({
+        location: locationName,
+        lat, lon,
+        timezone: wData.timezone,
+        updatedAt: new Date().toISOString(),
+        current: {
+          temp: Math.round(c.temperature_2m),
+          feelsLike: Math.round(c.apparent_temperature),
+          humidity: c.relative_humidity_2m,
+          windSpeed: Math.round(c.wind_speed_10m),
+          windDir: c.wind_direction_10m,
+          pressure: Math.round(c.surface_pressure),
+          visibility: c.visibility != null ? Math.round(c.visibility / 1000) : null,
+          precipitation: c.precipitation,
+          ...wmo(c.weather_code),
+        },
+        hourly: hourly24,
+        daily: daily7,
+      });
+    } catch (err) {
+      console.error("Weather error:", err);
+      res.status(500).json({ error: "Erreur lors du chargement météo" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
