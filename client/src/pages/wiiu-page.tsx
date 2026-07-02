@@ -1,37 +1,35 @@
+import { Link } from "wouter";
 import { Footer } from "@/components/layout/footer";
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useLanguage } from "@/hooks/use-language";
-import { Download, ExternalLink, Users, Tv, MessageSquare, Settings, Home, Mail, Newspaper, Cloud, TestTube, Radio, Car, Trophy, Youtube } from "lucide-react";
+import { ExternalLink, Users, Tv, MessageSquare, Settings, Home, Mail, Newspaper, Cloud, TestTube, Radio, Car, Trophy, Youtube, Sun, Shield } from "lucide-react";
 
 export default function WiiUPage() {
-  const { t } = useLanguage();
-
   const apps = [
     {
       name: "Home",
       description: "Interface principale d'accueil pour tous vos services",
       icon: Home,
       color: "bg-gray-600",
-      downloadUrl: "https://home.wiiu.com/download/home",
+      route: "/",
       status: "Disponible"
     },
     {
-      name: "Riiverse", 
+      name: "Riiverse",
       description: "Miiverse remasterisé avec support des dessins et compatibilité améliorée",
       icon: Users,
-      color: "bg-primary",
-      downloadUrl: "https://riiverse.wiiu.com/download",
+      color: "bg-red-600",
+      route: "/riiverse",
       status: "Disponible"
     },
     {
       name: "TVii+",
       description: "Centre de divertissement avec streaming légal et gratuit",
       icon: Tv,
-      color: "bg-secondary", 
-      downloadUrl: "https://tvii.wiiu.com/download",
+      color: "bg-purple-600",
+      route: "/tvii",
       status: "Disponible"
     },
     {
@@ -39,89 +37,121 @@ export default function WiiUPage() {
       description: "Client email intégré pour la Wii U",
       icon: Mail,
       color: "bg-blue-600",
-      downloadUrl: "https://home.wiiu.com/download/mail",
-      status: "Bientôt"
+      route: "/home-mail",
+      status: "Disponible"
     },
     {
       name: "Home News",
       description: "Actualités et informations en temps réel",
       icon: Newspaper,
       color: "bg-green-600",
-      downloadUrl: "https://home.wiiu.com/download/news",
-      status: "Bientôt"
+      route: "/home-news",
+      status: "Disponible"
     },
     {
       name: "Home Chat X",
       description: "Client de messagerie instantanée et chat vidéo pour Wii U",
       icon: MessageSquare,
-      color: "bg-gradient-to-br from-cyan-500 to-blue-600", // Couleur inspirée du logo bleu avec accent doré
-      downloadUrl: "https://home.wiiu.com/download/chatx",
-      status: "Bientôt"
+      color: "bg-gradient-to-br from-cyan-500 to-blue-600",
+      route: "/home-chat-x",
+      status: "Disponible"
     },
     {
       name: "Home Backup",
       description: "Sauvegarde et synchronisation de vos données",
       icon: Cloud,
       color: "bg-indigo-600",
-      downloadUrl: "https://home.wiiu.com/download/backup",
-      status: "Bientôt"
+      route: "/home-backup",
+      status: "Disponible"
     },
     {
       name: "Home-GPT",
       description: "Assistant IA intégré pour la Wii U",
       icon: TestTube,
       color: "bg-orange-600",
-      downloadUrl: "https://home.wiiu.com/download/gpt",
-      status: "Bientôt"
+      route: "/home-gpt",
+      status: "Disponible"
+    },
+    {
+      name: "Home Weather",
+      description: "Météo en temps réel avec données Open-Meteo",
+      icon: Sun,
+      color: "bg-yellow-500",
+      route: "/home-weather",
+      status: "Disponible"
+    },
+    {
+      name: "Home Sensor",
+      description: "Capteurs et données environnementales",
+      icon: Shield,
+      color: "bg-teal-600",
+      route: "/home-sensor",
+      status: "Disponible"
+    },
+    {
+      name: "Home Tester",
+      description: "Testeur d'applications et diagnostics système",
+      icon: TestTube,
+      color: "bg-pink-600",
+      route: "/home-tester",
+      status: "Disponible"
     },
     {
       name: "Radio U",
       description: "Radio et musique en streaming",
       icon: Radio,
-      color: "bg-gradient-to-br from-gray-500 to-blue-600", // Couleur inspirée du logo gris avec U bleu
-      downloadUrl: "https://home.wiiu.com/download/radio-u",
-      status: "Bientôt"
+      color: "bg-red-700",
+      route: "/radio-u",
+      status: "Disponible"
     },
     {
       name: "Mii Moto",
       description: "Jeu de course avec vos Mii",
       icon: Car,
       color: "bg-yellow-600",
-      downloadUrl: "https://home.wiiu.com/download/mii-moto",
-      status: "Bientôt"
+      route: "/mii-moto",
+      status: "Disponible"
+    },
+    {
+      name: "Dégâts de zone",
+      description: "Jeu d'action et de stratégie avec zones de dégâts",
+      icon: Shield,
+      color: "bg-rose-700",
+      route: "/degats-zone",
+      status: "Disponible"
     },
     {
       name: "Ur Trophy",
       description: "Système de trophées et achievements",
       icon: Trophy,
       color: "bg-amber-600",
-      downloadUrl: "https://home.wiiu.com/download/ur-trophy",
-      status: "Bientôt"
+      route: "/ur-trophy",
+      status: "Disponible"
     },
     {
       name: "Give Mii The Real YouTube",
       description: "Client YouTube optimisé pour Wii U",
       icon: Youtube,
       color: "bg-red-600",
-      downloadUrl: "https://home.wiiu.com/download/youtube",
-      status: "Bientôt"
+      route: "/give-mii-real-youtube",
+      status: "Disponible"
     },
     {
       name: "Option+",
-      description: "Centre de contrôle universel pour gérer toutes les applications de l'écosystème home.wiiu.com",
+      description: "Centre de contrôle universel pour gérer toutes les applications",
       icon: Settings,
       color: "bg-slate-600",
-      downloadUrl: "https://home.wiiu.com/download/option-plus",
-      status: "Bientôt"
+      route: "/option-plus",
+      status: "Disponible"
     }
   ];
 
   return (
     <div className="min-h-screen bg-[#f0f0f0]">
       <NavigationBar />
-      
+
       <main className="container mx-auto py-8 px-4">
-        {/* Header avec logo Wii U */}
+        {/* Header */}
         <div className="text-center mb-12">
           <div className="flex justify-center items-center mb-6">
             <div className="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center mr-4">
@@ -132,14 +162,13 @@ export default function WiiUPage() {
               <p className="text-xl text-gray-600 mt-2">Applications pour votre console Wii U</p>
             </div>
           </div>
-          
           <p className="text-gray-600 max-w-3xl mx-auto">
-            Découvrez l'écosystème complet d'applications home.wiiu.com pour votre Nintendo Wii U. 
-            Utilisez le GamePad pour naviguer, dessiner et interagir avec vos applications préférées.
+            Découvrez l'écosystème complet d'applications home.wiiu.com pour votre Nintendo Wii U.
+            Toutes les applications sont disponibles directement sur le web.
           </p>
         </div>
 
-        {/* Grille des applications */}
+        {/* App grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {apps.map((app, index) => (
             <Card key={index} className="hover:shadow-lg transition-shadow">
@@ -148,10 +177,7 @@ export default function WiiUPage() {
                   <div className={`w-12 h-12 ${app.color} rounded-xl flex items-center justify-center`}>
                     <app.icon className="h-6 w-6 text-white" />
                   </div>
-                  <Badge 
-                    variant={app.status === "Disponible" ? "default" : "secondary"}
-                    className={app.status === "Disponible" ? "bg-green-100 text-green-800" : ""}
-                  >
+                  <Badge className="bg-green-100 text-green-800">
                     {app.status}
                   </Badge>
                 </div>
@@ -161,30 +187,18 @@ export default function WiiUPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex gap-2">
-                  <Button 
-                    size="sm" 
-                    className="flex-1"
-                    disabled={app.status !== "Disponible"}
-                    onClick={() => window.open(app.downloadUrl, "_blank")}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Télécharger
+                <Link href={app.route}>
+                  <Button size="sm" className="w-full bg-blue-600 hover:bg-blue-700">
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Ouvrir l'application
                   </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    disabled={app.status !== "Disponible"}
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                </div>
+                </Link>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        {/* Section informations Wii U */}
+        {/* Wii U info */}
         <div className="mt-16">
           <h2 className="text-2xl font-bold text-gray-800 mb-6">À propos de la compatibilité Wii U</h2>
           <div className="grid md:grid-cols-2 gap-6">
@@ -201,7 +215,6 @@ export default function WiiUPage() {
                 </ul>
               </CardContent>
             </Card>
-            
             <Card>
               <CardHeader>
                 <CardTitle>Installation</CardTitle>
@@ -217,43 +230,8 @@ export default function WiiUPage() {
             </Card>
           </div>
         </div>
-
-        {/* Instructions */}
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Instructions d'installation</CardTitle>
-            <CardDescription>Comment installer les applications sur votre Wii U</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="text-center p-4">
-                <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="font-bold">1</span>
-                </div>
-                <h4 className="font-semibold mb-2">Téléchargez</h4>
-                <p className="text-sm text-gray-600">Téléchargez le fichier .wuhb de l'application souhaitée</p>
-              </div>
-              
-              <div className="text-center p-4">
-                <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="font-bold">2</span>
-                </div>
-                <h4 className="font-semibold mb-2">Transférez</h4>
-                <p className="text-sm text-gray-600">Copiez le fichier dans /wiiu/apps/ sur votre carte SD</p>
-              </div>
-              
-              <div className="text-center p-4">
-                <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="font-bold">3</span>
-                </div>
-                <h4 className="font-semibold mb-2">Lancez</h4>
-                <p className="text-sm text-gray-600">Ouvrez l'application depuis l'Homebrew Launcher</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </main>
-      
+
       <Footer />
     </div>
   );

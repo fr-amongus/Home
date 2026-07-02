@@ -28,6 +28,7 @@ import MiiMotoPage from "@/pages/mii-moto-page";
 import UrTrophyPage from "@/pages/ur-trophy-page";
 import ThreeDScorePage from "@/pages/3dscore-page";
 import GiveMiiRealYoutubePage from "@/pages/give-mii-real-youtube-page";
+import HomeChatXPage from "@/pages/home-chat-x-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
@@ -59,6 +60,7 @@ function Router() {
       <Route path="/ur-trophy" component={UrTrophyPage} />
       <Route path="/3dscore" component={ThreeDScorePage} />
       <Route path="/give-mii-real-youtube" component={GiveMiiRealYoutubePage} />
+      <Route path="/home-chat-x" component={HomeChatXPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
