@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar, json } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar, json, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -331,3 +331,10 @@ export const discordUserServersRelations = relations(discordUserServers, ({ one 
   user: one(users, { fields: [discordUserServers.userId], references: [users.id] }),
   server: one(discordServers, { fields: [discordUserServers.serverId], references: [discordServers.id] }),
 }));
+
+// Session table — managed by connect-pg-simple; defined here so drizzle-kit doesn't drop it
+export const session = pgTable("session", {
+  sid: varchar("sid").primaryKey(),
+  sess: json("sess").notNull(),
+  expire: timestamp("expire", { precision: 6 }).notNull(),
+});
