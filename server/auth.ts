@@ -49,7 +49,7 @@ export function setupAuth(app: Express) {
       maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
       secure: process.env.NODE_ENV === "production", // HTTPS only in production
       httpOnly: true, // Prevent XSS attacks
-      sameSite: process.env.NODE_ENV === "production" ? 'strict' : 'lax', // CSRF protection
+      sameSite: 'lax', // 'lax' works for same-site navigation; 'strict' breaks cookie delivery on redirects
     }
   };
 

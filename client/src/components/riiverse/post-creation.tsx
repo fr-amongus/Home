@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +21,7 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -45,6 +47,14 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
         body: form,
         credentials: "include",
       });
+      if (res.status === 401) {
+        queryClient.setQueryData(["/api/user"], null);
+        toast({ title: "Session expirée", description: "Reconnectez-vous pour envoyer des images.", variant: "destructive" });
+        setImagePreview(null);
+        setImageUrl(null);
+        setTimeout(() => setLocation("/auth"), 1200);
+        return;
+      }
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || "Erreur d'upload");
