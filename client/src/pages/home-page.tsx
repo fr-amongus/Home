@@ -187,20 +187,20 @@ export default function HomePage() {
             </Link>
 
             {/* Home ChatX */}
-            <Link href="/wiiu">
+            <Link href="/home-chat-x">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-indigo-500 flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-cyan-500 flex items-center justify-center">
                     <MessageSquare className="w-10 h-10 text-white" />
                   </div>
-                  <h4 className="font-semibold text-sm">Home ChatX</h4>
-                  <p className="text-xs text-gray-600">Discord compatible</p>
+                  <h4 className="font-semibold text-sm">Home Chat X</h4>
+                  <p className="text-xs text-gray-600">Messagerie</p>
                 </CardContent>
               </Card>
             </Link>
 
             {/* Home Sensor */}
-            <Link href="/wiiu">
+            <Link href="/home-sensor">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-teal-600 flex items-center justify-center">
@@ -213,7 +213,7 @@ export default function HomePage() {
             </Link>
 
             {/* Home Backup */}
-            <Link href="/wiiu">
+            <Link href="/home-backup">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-indigo-600 flex items-center justify-center">
@@ -239,7 +239,7 @@ export default function HomePage() {
             </Link>
 
             {/* Home Tester */}
-            <Link href="/wiiu">
+            <Link href="/home-tester">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-pink-600 flex items-center justify-center">
@@ -252,10 +252,10 @@ export default function HomePage() {
             </Link>
 
             {/* Radio U */}
-            <Link href="/wiiu">
+            <Link href="/radio-u">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-orange-500 flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-red-700 flex items-center justify-center">
                     <Radio className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">Radio U</h4>
@@ -265,7 +265,7 @@ export default function HomePage() {
             </Link>
 
             {/* 3D Radio S */}
-            <Link href="/3ds">
+            <Link href="/3d-radio-s">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-cyan-500 flex items-center justify-center">
@@ -278,33 +278,33 @@ export default function HomePage() {
             </Link>
 
             {/* Dégâts de zone */}
-            <Link href="/wiiu">
+            <Link href="/degats-zone">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-red-600 flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-rose-700 flex items-center justify-center">
                     <Camera className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">Dégâts de zone</h4>
-                  <p className="text-xs text-gray-600">Capture photo</p>
+                  <p className="text-xs text-gray-600">Action & stratégie</p>
                 </CardContent>
               </Card>
             </Link>
 
             {/* Mii Moto */}
-            <Link href="/wiiu">
+            <Link href="/mii-moto">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
-                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-orange-600 flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-yellow-600 flex items-center justify-center">
                     <Users className="w-10 h-10 text-white" />
                   </div>
                   <h4 className="font-semibold text-sm">Mii Moto</h4>
-                  <p className="text-xs text-gray-600">Avatars Mii</p>
+                  <p className="text-xs text-gray-600">Course Mii</p>
                 </CardContent>
               </Card>
             </Link>
 
             {/* Ur Trophy */}
-            <Link href="/wiiu">
+            <Link href="/ur-trophy">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-amber-600 flex items-center justify-center">
@@ -317,7 +317,7 @@ export default function HomePage() {
             </Link>
 
             {/* Give Mii The Real YouTube */}
-            <Link href="/wiiu">
+            <Link href="/give-mii-real-youtube">
               <Card className="hover:shadow-lg transition-all cursor-pointer hover:-translate-y-1">
                 <CardContent className="p-4 text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-red-500 flex items-center justify-center">
