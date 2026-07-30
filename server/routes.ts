@@ -100,7 +100,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get(`${apiPrefix}/posts`, async (req, res) => {
     try {
       const tab = req.query.tab as string || 'all';
-      const posts = await storage.getPosts(tab);
+      const userId = (req.user as any)?.id as number | undefined;
+      const posts = await storage.getPosts(tab, userId);
       res.json(posts);
     } catch (error) {
       console.error("Error fetching posts:", error);
@@ -276,6 +277,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Home-GPT AI endpoint
   app.post(`${apiPrefix}/home-gpt`, async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
     const { message, history } = req.body;
 
     if (!message || typeof message !== "string") {
@@ -345,7 +350,7 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
       res.json({ reply });
     } catch (error: any) {
       console.error("Home-GPT error:", error?.message, error?.status, error?.code);
-      res.status(500).json({ error: "Erreur lors de la génération de la réponse", detail: error?.message });
+      res.status(500).json({ error: "Erreur lors de la génération de la réponse" });
     }
   });
 

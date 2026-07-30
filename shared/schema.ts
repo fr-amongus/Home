@@ -258,6 +258,21 @@ export type DiscordChannel = typeof discordChannels.$inferSelect;
 export type DiscordMessage = typeof discordMessages.$inferSelect;
 export type DiscordUserServer = typeof discordUserServers.$inferSelect;
 
+// Follows table (for Riiverse "Following" tab)
+export const follows = pgTable("follows", {
+  id: serial("id").primaryKey(),
+  followerId: integer("follower_id").references(() => users.id).notNull(),
+  followingId: integer("following_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertFollowSchema = createInsertSchema(follows).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type Follow = typeof follows.$inferSelect;
+
 // RELATIONS - Defined in a single place to avoid duplication issues
 
 // User relations
@@ -269,6 +284,14 @@ export const usersRelations = relations(users, ({ many }) => ({
   watchProgress: many(watchProgress),
   discordMessages: many(discordMessages),
   discordUserServers: many(discordUserServers),
+  following: many(follows, { relationName: "follower" }),
+  followers: many(follows, { relationName: "following" }),
+}));
+
+// Follows relations
+export const followsRelations = relations(follows, ({ one }) => ({
+  follower: one(users, { fields: [follows.followerId], references: [users.id], relationName: "follower" }),
+  following: one(users, { fields: [follows.followingId], references: [users.id], relationName: "following" }),
 }));
 
 // Post relations

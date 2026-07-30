@@ -9,10 +9,11 @@ import {
   activities, Activity, InsertActivity,
   shows, Show,
   watchProgress, WatchProgress,
+  follows,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
 } from "@shared/schema";
-import { eq, desc, and, sql } from "drizzle-orm";
+import { eq, desc, and, sql, inArray } from "drizzle-orm";
 
 const PostgresSessionStore = connectPg(session);
 
@@ -26,7 +27,7 @@ export interface IStorage {
   banUser(userId: number): Promise<void>;
   
   // Posts
-  getPosts(tab?: string): Promise<Post[]>;
+  getPosts(tab?: string, userId?: number): Promise<Post[]>;
   getPostById(id: number): Promise<Post | undefined>;
   createPost(postData: any): Promise<Post>;
   
@@ -103,17 +104,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Posts methods
-  async getPosts(tab: string = 'all'): Promise<Post[]> {
-    // Apply filters based on tab
-    if (tab !== 'all') {
-      // This is a simplified example
-      // In a real app, you'd implement proper filtering logic for each tab
-      // Such as posts from followed users for 'following' tab
-      // Or posts with most likes for 'popular' tab
-      return await db.select().from(posts).orderBy(desc(posts.createdAt));
+  async getPosts(tab: string = 'all', userId?: number): Promise<Post[]> {
+    if (tab === 'popular') {
+      return await db.select().from(posts).orderBy(desc(posts.likes));
     }
-    
-    // Order by newest first
+
+    if (tab === 'following' && userId) {
+      // Get IDs of users that the current user follows
+      const followedRows = await db
+        .select({ followingId: follows.followingId })
+        .from(follows)
+        .where(eq(follows.followerId, userId));
+
+      const followedIds = followedRows.map(r => r.followingId);
+      if (followedIds.length === 0) return [];
+
+      return await db
+        .select()
+        .from(posts)
+        .where(inArray(posts.userId, followedIds))
+        .orderBy(desc(posts.createdAt));
+    }
+
+    // Default: all posts, newest first
     return await db.select().from(posts).orderBy(desc(posts.createdAt));
   }
 
