@@ -70,7 +70,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const ext = req.file.originalname.split(".").pop() || "jpg";
     const key = `posts/${randomUUID()}.${ext}`;
 
-    const result = await objectStorage.uploadFromBuffer(key, req.file.buffer, {
+    const result = await objectStorage.uploadFromBytes(key, req.file.buffer, {
       contentType: req.file.mimetype,
     });
 
@@ -85,7 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Image serving from App Storage
   app.get(`${apiPrefix}/images/*`, async (req: any, res) => {
     const key = decodeURIComponent(req.params[0]);
-    const result = await objectStorage.downloadAsBuffer(key);
+    const result = await objectStorage.downloadAsBytes(key);
     if (!result.ok || !result.value) {
       return res.status(404).json({ error: "Image non trouvée" });
     }
