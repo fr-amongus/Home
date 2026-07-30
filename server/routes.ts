@@ -91,10 +91,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     const ext = (key.split(".").pop() || "jpg").toLowerCase();
     const mimeMap: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" };
+    // downloadAsBytes returns [Buffer] — extract and send raw bytes via res.end()
+    // to avoid Express mangling binary content via res.send()
+    const raw = Array.isArray(result.value) ? result.value[0] : result.value;
+    const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
     res.setHeader("Content-Type", mimeMap[ext] || "image/jpeg");
     res.setHeader("Cache-Control", "public, max-age=31536000");
-    // downloadAsBytes returns [Buffer] tuple — send the first element
-    res.send(result.value[0]);
+    res.setHeader("Content-Length", buf.length);
+    res.end(buf);
   });
 
   // Riiverse posts
