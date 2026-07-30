@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Search, MessageCircle, Brain, Lightbulb, BookOpen, Settings, Send, Copy, ThumbsUp, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 
 interface Message {
   role: "user" | "assistant";
@@ -30,10 +32,34 @@ export default function HomeGPTPage() {
   const [isLoading, setIsLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
+
+  if (!user) {
+    return (
+      <div className="bg-[#F0F0F0] min-h-screen flex flex-col">
+        <NavigationBar />
+        <main className="flex-1 flex items-center justify-center px-4">
+          <div className="text-center max-w-sm">
+            <Brain className="w-16 h-16 mx-auto mb-4 text-emerald-600 opacity-60" />
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Connexion requise</h2>
+            <p className="text-gray-500 text-sm mb-6">Vous devez être connecté pour utiliser Home-GPT.</p>
+            <button
+              onClick={() => navigate("/auth")}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-6 py-2 rounded-lg transition-colors"
+            >
+              Se connecter
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   const sendMessage = async (text: string) => {
     if (!text.trim() || isLoading) return;
