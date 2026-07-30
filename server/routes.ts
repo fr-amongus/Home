@@ -89,11 +89,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!result.ok || !result.value) {
       return res.status(404).json({ error: "Image non trouvée" });
     }
-    const ext = key.split(".").pop() || "jpg";
+    const ext = (key.split(".").pop() || "jpg").toLowerCase();
     const mimeMap: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" };
     res.setHeader("Content-Type", mimeMap[ext] || "image/jpeg");
     res.setHeader("Cache-Control", "public, max-age=31536000");
-    res.send(result.value);
+    // downloadAsBytes returns [Buffer] tuple — send the first element
+    res.send(result.value[0]);
   });
 
   // Riiverse posts
