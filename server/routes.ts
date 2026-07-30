@@ -641,6 +641,112 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     }
   });
 
+  // ── Home Mail routes ──────────────────────────────────────────────────────
+  const mailAuth = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    next();
+  };
+
+  // Get current user's hmail address
+  app.get(`${apiPrefix}/mail/me`, mailAuth, (req: any, res) => {
+    const address = `${req.user.username}@hmail.com`;
+    res.json({ address });
+  });
+
+  // Unread count
+  app.get(`${apiPrefix}/mail/unread`, mailAuth, async (req: any, res) => {
+    try {
+      const count = await storage.getUnreadCount(req.user.id);
+      res.json({ count });
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  // Inbox
+  app.get(`${apiPrefix}/mail/inbox`, mailAuth, async (req: any, res) => {
+    try {
+      const mails = await storage.getMailInbox(req.user.id);
+      res.json(mails);
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  // Sent
+  app.get(`${apiPrefix}/mail/sent`, mailAuth, async (req: any, res) => {
+    try {
+      const mails = await storage.getMailSent(req.user.id);
+      res.json(mails);
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  // Starred
+  app.get(`${apiPrefix}/mail/starred`, mailAuth, async (req: any, res) => {
+    try {
+      const mails = await storage.getMailStarred(req.user.id);
+      res.json(mails);
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  // Send a mail
+  app.post(`${apiPrefix}/mail/send`, mailAuth, async (req: any, res) => {
+    const { to, subject, content } = req.body;
+    if (!to || !subject || !content) {
+      return res.status(400).json({ error: "Champs to, subject et content requis" });
+    }
+    if (!/^[^@]+@hmail\.com$/i.test(to)) {
+      return res.status(400).json({ error: "L'adresse doit être au format utilisateur@hmail.com" });
+    }
+    try {
+      const msg = await storage.sendMail(req.user.id, to, subject, content);
+      res.status(201).json(msg);
+    } catch (e) {
+      console.error("Mail send error:", e);
+      res.status(500).json({ error: "Échec de l'envoi" });
+    }
+  });
+
+  // Mark as read
+  app.patch(`${apiPrefix}/mail/:id/read`, mailAuth, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "ID invalide" });
+    try {
+      await storage.markMailRead(id, req.user.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  // Toggle star
+  app.patch(`${apiPrefix}/mail/:id/star`, mailAuth, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "ID invalide" });
+    try {
+      await storage.toggleMailStar(id, req.user.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  // Delete
+  app.delete(`${apiPrefix}/mail/:id`, mailAuth, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "ID invalide" });
+    try {
+      await storage.deleteMail(id, req.user.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

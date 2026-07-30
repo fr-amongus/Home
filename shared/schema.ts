@@ -355,6 +355,37 @@ export const discordUserServersRelations = relations(discordUserServers, ({ one 
   server: one(discordServers, { fields: [discordUserServers.serverId], references: [discordServers.id] }),
 }));
 
+// Home Mail messages
+export const mailMessages = pgTable("mail_messages", {
+  id: serial("id").primaryKey(),
+  fromUserId: integer("from_user_id").references(() => users.id).notNull(),
+  toAddress: text("to_address").notNull(), // e.g. username@hmail.com
+  toUserId: integer("to_user_id").references(() => users.id), // resolved if recipient exists
+  subject: text("subject").notNull(),
+  content: text("content").notNull(),
+  isRead: boolean("is_read").default(false).notNull(),
+  isStarred: boolean("is_starred").default(false).notNull(),
+  isDeletedBySender: boolean("is_deleted_by_sender").default(false).notNull(),
+  isDeletedByRecipient: boolean("is_deleted_by_recipient").default(false).notNull(),
+  sentAt: timestamp("sent_at").defaultNow().notNull(),
+});
+
+export const insertMailMessageSchema = createInsertSchema(mailMessages).omit({
+  id: true,
+  isRead: true,
+  isStarred: true,
+  isDeletedBySender: true,
+  isDeletedByRecipient: true,
+  sentAt: true,
+});
+
+export type MailMessage = typeof mailMessages.$inferSelect;
+
+export const mailMessagesRelations = relations(mailMessages, ({ one }) => ({
+  from: one(users, { fields: [mailMessages.fromUserId], references: [users.id], relationName: "mailSent" }),
+  to: one(users, { fields: [mailMessages.toUserId], references: [users.id], relationName: "mailReceived" }),
+}));
+
 // Session table — managed by connect-pg-simple; defined here so drizzle-kit doesn't drop it
 export const session = pgTable("session", {
   sid: varchar("sid").primaryKey(),

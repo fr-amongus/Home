@@ -10,10 +10,11 @@ import {
   shows, Show,
   watchProgress, WatchProgress,
   follows,
+  mailMessages, MailMessage,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
 } from "@shared/schema";
-import { eq, desc, and, sql, inArray } from "drizzle-orm";
+import { eq, desc, and, sql, inArray, or } from "drizzle-orm";
 
 const PostgresSessionStore = connectPg(session);
 
@@ -49,6 +50,17 @@ export interface IStorage {
   getRecommendedShows(limit?: number): Promise<Show[]>;
   getContinueWatching(userId: number): Promise<any[]>;
   
+  // Home Mail
+  getMailInbox(userId: number): Promise<any[]>;
+  getMailSent(userId: number): Promise<any[]>;
+  getMailStarred(userId: number): Promise<any[]>;
+  getMailById(id: number): Promise<MailMessage | undefined>;
+  sendMail(fromUserId: number, toAddress: string, subject: string, content: string): Promise<MailMessage>;
+  markMailRead(id: number, userId: number): Promise<void>;
+  toggleMailStar(id: number, userId: number): Promise<void>;
+  deleteMail(id: number, userId: number): Promise<void>;
+  getUnreadCount(userId: number): Promise<number>;
+
   // Session Store
   sessionStore: session.Store;
 }
@@ -225,6 +237,127 @@ export class DatabaseStorage implements IStorage {
       .from(shows)
       .orderBy(desc(shows.createdAt))
       .limit(limit);
+  }
+
+  // Home Mail methods
+  async getMailInbox(userId: number): Promise<any[]> {
+    return await db
+      .select({
+        id: mailMessages.id,
+        fromUserId: mailMessages.fromUserId,
+        fromUsername: users.username,
+        toAddress: mailMessages.toAddress,
+        subject: mailMessages.subject,
+        content: mailMessages.content,
+        isRead: mailMessages.isRead,
+        isStarred: mailMessages.isStarred,
+        sentAt: mailMessages.sentAt,
+      })
+      .from(mailMessages)
+      .innerJoin(users, eq(mailMessages.fromUserId, users.id))
+      .where(and(eq(mailMessages.toUserId, userId), eq(mailMessages.isDeletedByRecipient, false)))
+      .orderBy(desc(mailMessages.sentAt));
+  }
+
+  async getMailSent(userId: number): Promise<any[]> {
+    return await db
+      .select({
+        id: mailMessages.id,
+        fromUserId: mailMessages.fromUserId,
+        fromUsername: users.username,
+        toAddress: mailMessages.toAddress,
+        subject: mailMessages.subject,
+        content: mailMessages.content,
+        isRead: mailMessages.isRead,
+        isStarred: mailMessages.isStarred,
+        sentAt: mailMessages.sentAt,
+      })
+      .from(mailMessages)
+      .innerJoin(users, eq(mailMessages.fromUserId, users.id))
+      .where(and(eq(mailMessages.fromUserId, userId), eq(mailMessages.isDeletedBySender, false)))
+      .orderBy(desc(mailMessages.sentAt));
+  }
+
+  async getMailStarred(userId: number): Promise<any[]> {
+    return await db
+      .select({
+        id: mailMessages.id,
+        fromUserId: mailMessages.fromUserId,
+        fromUsername: users.username,
+        toAddress: mailMessages.toAddress,
+        subject: mailMessages.subject,
+        content: mailMessages.content,
+        isRead: mailMessages.isRead,
+        isStarred: mailMessages.isStarred,
+        sentAt: mailMessages.sentAt,
+      })
+      .from(mailMessages)
+      .innerJoin(users, eq(mailMessages.fromUserId, users.id))
+      .where(and(
+        eq(mailMessages.isStarred, true),
+        or(
+          and(eq(mailMessages.toUserId, userId), eq(mailMessages.isDeletedByRecipient, false)),
+          and(eq(mailMessages.fromUserId, userId), eq(mailMessages.isDeletedBySender, false))
+        )
+      ))
+      .orderBy(desc(mailMessages.sentAt));
+  }
+
+  async getMailById(id: number): Promise<MailMessage | undefined> {
+    const result = await db.select().from(mailMessages).where(eq(mailMessages.id, id)).limit(1);
+    return result[0];
+  }
+
+  async sendMail(fromUserId: number, toAddress: string, subject: string, content: string): Promise<MailMessage> {
+    // Resolve recipient: toAddress must be username@hmail.com
+    const match = toAddress.match(/^([^@]+)@hmail\.com$/i);
+    let toUserId: number | null = null;
+    if (match) {
+      const recipient = await db.select().from(users).where(eq(users.username, match[1])).limit(1);
+      if (recipient[0]) toUserId = recipient[0].id;
+    }
+    const result = await db.insert(mailMessages).values({
+      fromUserId,
+      toAddress: toAddress.toLowerCase(),
+      toUserId,
+      subject,
+      content,
+    }).returning();
+    return result[0];
+  }
+
+  async markMailRead(id: number, userId: number): Promise<void> {
+    await db.update(mailMessages)
+      .set({ isRead: true })
+      .where(and(eq(mailMessages.id, id), eq(mailMessages.toUserId, userId)));
+  }
+
+  async toggleMailStar(id: number, userId: number): Promise<void> {
+    const msg = await this.getMailById(id);
+    if (!msg) return;
+    // Only the recipient or sender can star
+    if (msg.toUserId !== userId && msg.fromUserId !== userId) return;
+    await db.update(mailMessages)
+      .set({ isStarred: !msg.isStarred })
+      .where(eq(mailMessages.id, id));
+  }
+
+  async deleteMail(id: number, userId: number): Promise<void> {
+    const msg = await this.getMailById(id);
+    if (!msg) return;
+    if (msg.toUserId === userId) {
+      await db.update(mailMessages).set({ isDeletedByRecipient: true }).where(eq(mailMessages.id, id));
+    } else if (msg.fromUserId === userId) {
+      await db.update(mailMessages).set({ isDeletedBySender: true }).where(eq(mailMessages.id, id));
+    }
+  }
+
+  async getUnreadCount(userId: number): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(mailMessages)
+      .where(and(eq(mailMessages.toUserId, userId), eq(mailMessages.isRead, false), eq(mailMessages.isDeletedByRecipient, false)));
+    return Number(result[0]?.count ?? 0);
   }
 
   async getContinueWatching(userId: number): Promise<any[]> {
