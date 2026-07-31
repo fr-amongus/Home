@@ -101,6 +101,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.end(buf);
   });
 
+  // Communities
+  app.get(`${apiPrefix}/communities`, async (req, res) => {
+    try {
+      const list = await storage.getCommunities();
+      res.json(list);
+    } catch (e) {
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  app.post(`${apiPrefix}/communities`, async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Réservé aux administrateurs" });
+
+    const { name, description, imageUrl } = req.body;
+    if (!name || typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({ error: "Le nom est requis" });
+    }
+    try {
+      const community = await storage.createCommunity(name.trim(), description || null, imageUrl || null);
+      res.status(201).json(community);
+    } catch (e: any) {
+      if (e?.message?.includes("unique")) {
+        return res.status(409).json({ error: "Une communauté avec ce nom existe déjà" });
+      }
+      console.error("Community create error:", e);
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
   // Riiverse posts
   app.get(`${apiPrefix}/posts`, async (req, res) => {
     try {

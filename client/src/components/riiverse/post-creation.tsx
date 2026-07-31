@@ -3,21 +3,30 @@ import { useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Image, Gamepad, Smile, X, Loader2 } from "lucide-react";
+import { Image, Gamepad, Smile, X, Loader2, ChevronDown } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
-interface PostCreationProps {
-  onPostCreated?: () => void;
+interface Community {
+  id: number;
+  name: string;
+  imageUrl: string | null;
 }
 
-export function PostCreation({ onPostCreated }: PostCreationProps) {
+interface PostCreationProps {
+  onPostCreated?: () => void;
+  communities?: Community[];
+}
+
+export function PostCreation({ onPostCreated, communities = [] }: PostCreationProps) {
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [selectedCommunity, setSelectedCommunity] = useState<string>("");
+  const [showCommunityMenu, setShowCommunityMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { user } = useAuth();
@@ -78,7 +87,7 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
   };
 
   const createPostMutation = useMutation({
-    mutationFn: async (postData: { content: string; imageUrl?: string | null }) => {
+    mutationFn: async (postData: { content: string; imageUrl?: string | null; community?: string }) => {
       const res = await fetch("/api/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -99,6 +108,7 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
       setContent("");
       setImageUrl(null);
       setImagePreview(null);
+      setSelectedCommunity("");
       queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
       toast({ title: "Publication créée !", description: "Votre post a été publié avec succès." });
       if (onPostCreated) onPostCreated();
@@ -117,7 +127,7 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
       toast({ title: "Upload en cours", description: "Attendez la fin de l'upload.", variant: "destructive" });
       return;
     }
-    createPostMutation.mutate({ content, imageUrl });
+    createPostMutation.mutate({ content, imageUrl, community: selectedCommunity || undefined });
   };
 
   return (
@@ -161,6 +171,67 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
           </div>
         )}
 
+        {/* Community selector */}
+        {communities.length > 0 && (
+          <div className="relative mb-3">
+            <button
+              type="button"
+              onClick={() => setShowCommunityMenu((v) => !v)}
+              className="flex items-center gap-2 text-sm text-gray-600 hover:text-primary border border-gray-200 rounded-lg px-3 py-1.5 bg-white transition-colors"
+            >
+              {selectedCommunity ? (
+                <>
+                  {communities.find((c) => c.name === selectedCommunity)?.imageUrl ? (
+                    <img
+                      src={communities.find((c) => c.name === selectedCommunity)!.imageUrl!}
+                      alt=""
+                      className="w-4 h-4 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="w-4 h-4 rounded-full bg-red-100 flex items-center justify-center text-red-600 text-[10px] font-bold">
+                      {selectedCommunity[0]?.toUpperCase()}
+                    </span>
+                  )}
+                  <span className="font-medium">{selectedCommunity}</span>
+                </>
+              ) : (
+                <>
+                  <Gamepad className="w-4 h-4" />
+                  <span>Choisir une communauté</span>
+                </>
+              )}
+              <ChevronDown className="w-3 h-3 ml-1 text-gray-400" />
+            </button>
+
+            {showCommunityMenu && (
+              <div className="absolute z-10 top-full left-0 mt-1 w-56 bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                <button
+                  className="w-full text-left px-3 py-2 text-sm text-gray-500 hover:bg-gray-50"
+                  onClick={() => { setSelectedCommunity(""); setShowCommunityMenu(false); }}
+                >
+                  Aucune communauté
+                </button>
+                {communities.map((c) => (
+                  <button
+                    key={c.id}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2"
+                    onClick={() => { setSelectedCommunity(c.name); setShowCommunityMenu(false); }}
+                  >
+                    {c.imageUrl ? (
+                      <img src={c.imageUrl} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />
+                    ) : (
+                      <span className="w-5 h-5 rounded-full bg-red-100 flex items-center justify-center text-red-600 text-[10px] font-bold shrink-0">
+                        {c.name[0]?.toUpperCase()}
+                      </span>
+                    )}
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="flex justify-between items-center">
           <div className="flex space-x-3">
             <input
@@ -181,9 +252,6 @@ export function PostCreation({ onPostCreated }: PostCreationProps) {
               ) : (
                 <Image className="text-lg" />
               )}
-            </button>
-            <button className="text-gray-500 hover:text-primary transition-colors" title="Jeu associé">
-              <Gamepad className="text-lg" />
             </button>
             <button className="text-gray-500 hover:text-primary transition-colors" title="Emoji">
               <Smile className="text-lg" />

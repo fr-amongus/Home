@@ -11,6 +11,7 @@ import {
   watchProgress, WatchProgress,
   follows,
   mailMessages, MailMessage,
+  communities,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
 } from "@shared/schema";
@@ -50,6 +51,10 @@ export interface IStorage {
   getRecommendedShows(limit?: number): Promise<Show[]>;
   getContinueWatching(userId: number): Promise<any[]>;
   
+  // Communities
+  getCommunities(): Promise<any[]>;
+  createCommunity(name: string, description: string | null, imageUrl: string | null): Promise<any>;
+
   // Home Mail
   getMailInbox(userId: number): Promise<any[]>;
   getMailSent(userId: number): Promise<any[]>;
@@ -155,6 +160,16 @@ export class DatabaseStorage implements IStorage {
       userId: postData.userId // userId is required but omitted from insertPostSchema
     };
     const result = await db.insert(posts).values(insertData).returning();
+    return result[0];
+  }
+
+  // Communities methods
+  async getCommunities(): Promise<any[]> {
+    return await db.select().from(communities).orderBy(communities.name);
+  }
+
+  async createCommunity(name: string, description: string | null, imageUrl: string | null): Promise<any> {
+    const result = await db.insert(communities).values({ name, description, imageUrl }).returning();
     return result[0];
   }
 
