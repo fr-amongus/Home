@@ -32,11 +32,14 @@ import HomeChatXPage from "@/pages/home-chat-x-page";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
+import { ThemeProvider } from "./hooks/use-theme";
+import AdminThemePage from "@/pages/admin-theme-page";
 
 function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
+      <Route path="/admin/theme" component={AdminThemePage} />
       <Route path="/" component={HomePage} />
       <Route path="/profile" component={ProfilePage} />
       <Route path="/wiiu" component={WiiUPage} />
@@ -72,8 +75,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <LanguageProvider>
-          <Router />
-          <Toaster />
+          <ThemeProvider>
+            <Router />
+            <Toaster />
+          </ThemeProvider>
         </LanguageProvider>
       </AuthProvider>
     </QueryClientProvider>

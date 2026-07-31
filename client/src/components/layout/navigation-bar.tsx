@@ -1,7 +1,8 @@
 import { Link } from "wouter";
-import { SearchIcon, BellIcon, Home, ChevronDown } from "lucide-react";
+import { SearchIcon, BellIcon, Home, ChevronDown, Palette } from "lucide-react";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { useAuth } from "@/hooks/use-auth";
+import { useTheme } from "@/hooks/use-theme";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +15,8 @@ import {
 
 export function NavigationBar() {
   const { user, logoutMutation } = useAuth();
+  const { currentTheme } = useTheme();
+  const isAdmin = user?.role === "admin";
 
   return (
     <nav className="bg-white shadow-md p-4">
@@ -143,6 +146,34 @@ export function NavigationBar() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Admin: Thèmes */}
+          {isAdmin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="text-[#333333] hover:text-primary transition-colors p-0 h-auto font-normal gap-1">
+                  <Palette className="w-4 h-4" />
+                  Thèmes
+                  <span className="ml-0.5 text-[10px] bg-primary text-primary-foreground rounded px-1 py-0.5 font-bold leading-none">Admin</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-52">
+                <DropdownMenuLabel className="text-xs text-gray-500 uppercase tracking-wide">Apparence du site</DropdownMenuLabel>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/theme" className="flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-primary" />
+                    Gestionnaire de thèmes
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <div className="px-2 py-1.5">
+                  <p className="text-xs text-muted-foreground">
+                    Thème actif : <span className="font-semibold text-foreground">{currentTheme.emoji} {currentTheme.name}</span>
+                  </p>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {/* Menu Consoles */}
           <DropdownMenu>
