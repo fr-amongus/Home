@@ -12,6 +12,7 @@ import {
   follows,
   mailMessages, MailMessage,
   communities,
+  siteSettings,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
 } from "@shared/schema";
@@ -65,6 +66,10 @@ export interface IStorage {
   toggleMailStar(id: number, userId: number): Promise<void>;
   deleteMail(id: number, userId: number): Promise<void>;
   getUnreadCount(userId: number): Promise<number>;
+
+  // Site Settings
+  getSiteSetting(key: string): Promise<string | null>;
+  setSiteSetting(key: string, value: string): Promise<void>;
 
   // Session Store
   sessionStore: session.Store;
@@ -373,6 +378,18 @@ export class DatabaseStorage implements IStorage {
       .from(mailMessages)
       .where(and(eq(mailMessages.toUserId, userId), eq(mailMessages.isRead, false), eq(mailMessages.isDeletedByRecipient, false)));
     return Number(result[0]?.count ?? 0);
+  }
+
+  async getSiteSetting(key: string): Promise<string | null> {
+    const result = await db.select().from(siteSettings).where(eq(siteSettings.key, key)).limit(1);
+    return result[0]?.value ?? null;
+  }
+
+  async setSiteSetting(key: string, value: string): Promise<void> {
+    await db
+      .insert(siteSettings)
+      .values({ key, value })
+      .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: new Date() } });
   }
 
   async getContinueWatching(userId: number): Promise<any[]> {
