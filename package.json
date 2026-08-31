@@ -59,10 +59,10 @@
     "drizzle-zod": "^0.6.1",
     "embla-carousel-react": "^8.3.0",
     "express": "^4.21.2",
-    "express-rate-limit": "^8.1.0",
+    "express-rate-limit": "^8.7.0",
     "express-session": "^1.18.1",
     "express-validator": "^7.2.1",
-    "fast-xml-parser": "^5.9.3",
+    "fast-xml-parser": "^5.11.1",
     "framer-motion": "^11.13.1",
     "helmet": "^8.1.0",
     "input-otp": "^1.2.4",
@@ -105,7 +105,7 @@
     "autoprefixer": "^10.4.20",
     "drizzle-kit": "^0.31.10",
     "esbuild": "^0.25.4",
-    "postcss": "^8.4.47",
+    "postcss": "^8.5.26",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.19.1",
     "typescript": "5.6.3",
@@ -121,6 +121,10 @@
     "@esbuild-kit/esm-loader": {
       "esbuild": "^0.25.4"
     },
+    "body-parser": "1.20.6",
+    "brace-expansion": "2.1.4",
+    "ip-address": "10.7.0",
+    "nanoid": "3.3.18",
     "uuid": "11.1.1"
   }
 }
