@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,16 @@ import { useToast } from "@/hooks/use-toast";
 interface Props {
   open: boolean;
   onClose: () => void;
+  community?: {
+    id: number;
+    name: string;
+    description: string | null;
+    imageUrl: string | null;
+  } | null;
+  onSaved?: () => void;
 }
 
-export function CommunityCreateDialog({ open, onClose }: Props) {
+export function CommunityCreateDialog({ open, onClose, community = null, onSaved }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -24,6 +31,15 @@ export function CommunityCreateDialog({ open, onClose }: Props) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setName(community?.name ?? "");
+      setDescription(community?.description ?? "");
+      setImageUrl(community?.imageUrl ?? null);
+      setImagePreview(community?.imageUrl ?? null);
+    }
+  }, [open, community]);
 
   const reset = () => {
     setName("");
@@ -66,15 +82,20 @@ export function CommunityCreateDialog({ open, onClose }: Props) {
     }
   };
 
-  const createMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: (data: { name: string; description: string; imageUrl: string | null }) =>
-      apiRequest("POST", "/api/communities", data).then((r) => r.json()),
+      apiRequest(community ? "PATCH" : "POST", community ? `/api/communities/${community.id}` : "/api/communities", data).then((r) => r.json()),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/communities"] });
-      toast({ title: "Communauté créée !", description: `"${name}" est maintenant disponible sur Riiverse.` });
+      qc.invalidateQueries({ queryKey: ["/api/admin/dashboard"] });
+      toast({
+        title: community ? "Communauté modifiée !" : "Communauté créée !",
+        description: community ? `"${name}" a été mise à jour.` : `"${name}" est maintenant disponible sur Riiverse.`,
+      });
+      onSaved?.();
       handleClose();
     },
-    onError: async (e: any) => {
+    onError: (e: any) => {
       toast({ title: "Erreur", description: e?.message || "Échec de la création", variant: "destructive" });
     },
   });
@@ -88,14 +109,14 @@ export function CommunityCreateDialog({ open, onClose }: Props) {
       toast({ title: "Upload en cours", description: "Attendez la fin de l'upload.", variant: "destructive" });
       return;
     }
-    createMutation.mutate({ name: name.trim(), description: description.trim(), imageUrl });
+    saveMutation.mutate({ name: name.trim(), description: description.trim(), imageUrl });
   };
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Créer une communauté</DialogTitle>
+          <DialogTitle>{community ? "Modifier la communauté" : "Créer une communauté"}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
@@ -166,15 +187,15 @@ export function CommunityCreateDialog({ open, onClose }: Props) {
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={handleClose} disabled={createMutation.isPending}>
+          <Button variant="outline" onClick={handleClose} disabled={saveMutation.isPending}>
             Annuler
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={createMutation.isPending || isUploading}
+            disabled={saveMutation.isPending || isUploading}
             className="bg-red-600 hover:bg-red-700 text-white"
           >
-            {createMutation.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Création…</> : "Créer"}
+            {saveMutation.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{community ? "Enregistrement…" : "Création…"}</> : community ? "Enregistrer" : "Créer"}
           </Button>
         </DialogFooter>
       </DialogContent>
