@@ -131,6 +131,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Site settings — theme (public read, admin write)
+  app.get(`${apiPrefix}/settings/theme`, async (req, res) => {
+    try {
+      const value = await storage.getSiteSetting("theme");
+      res.json({ theme: value ?? "default" });
+    } catch (e) {
+      res.json({ theme: "default" });
+    }
+  });
+
+  app.post(`${apiPrefix}/settings/theme`, async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Réservé aux administrateurs" });
+    const { theme } = req.body;
+    if (!theme || typeof theme !== "string") return res.status(400).json({ error: "Thème invalide" });
+    try {
+      await storage.setSiteSetting("theme", theme);
+      res.json({ theme });
+    } catch (e) {
+      console.error("Theme set error:", e);
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
   // Riiverse posts
   app.get(`${apiPrefix}/posts`, async (req, res) => {
     try {

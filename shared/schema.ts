@@ -386,6 +386,13 @@ export const mailMessagesRelations = relations(mailMessages, ({ one }) => ({
   to: one(users, { fields: [mailMessages.toUserId], references: [users.id], relationName: "mailReceived" }),
 }));
 
+// Site-wide settings (key/value store for global config like active theme)
+export const siteSettings = pgTable("site_settings", {
+  key: varchar("key", { length: 100 }).primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Session table — managed by connect-pg-simple; defined here so drizzle-kit doesn't drop it
 export const session = pgTable("session", {
   sid: varchar("sid").primaryKey(),
