@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,16 +14,30 @@ import {
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Pencil,
+  Plus,
+  Trash2,
   UserCheck,
   Users,
 } from "lucide-react";
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
+import { CommunityCreateDialog } from "@/components/riiverse/community-create-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -116,6 +130,9 @@ export default function AdminDashboardPage() {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [communityDialogOpen, setCommunityDialogOpen] = useState(false);
+  const [editingCommunity, setEditingCommunity] = useState<AdminCommunity | null>(null);
+  const [communityToDelete, setCommunityToDelete] = useState<AdminCommunity | null>(null);
 
   const dashboardQuery = useQuery<DashboardData>({
     queryKey: ["/api/admin/dashboard"],
@@ -150,6 +167,28 @@ export default function AdminDashboardPage() {
     },
     onError: (error: Error) => {
       toast({ title: "Action impossible", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteCommunityMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/communities/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "Suppression impossible");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities"] });
+      toast({ title: "Communauté supprimée", description: "La communauté a été retirée de Riiverse." });
+      setCommunityToDelete(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Suppression impossible", description: error.message, variant: "destructive" });
     },
   });
 
@@ -380,9 +419,21 @@ export default function AdminDashboardPage() {
 
           <TabsContent value="communities">
             <Card>
-              <CardHeader>
-                <CardTitle>Communautés Riiverse</CardTitle>
-                <CardDescription>Les espaces créés pour la communauté.</CardDescription>
+              <CardHeader className="flex-row items-center justify-between gap-4">
+                <div>
+                  <CardTitle>Communautés Riiverse</CardTitle>
+                  <CardDescription>Créez et gérez les espaces de la communauté.</CardDescription>
+                </div>
+                <Button
+                  onClick={() => {
+                    setEditingCommunity(null);
+                    setCommunityDialogOpen(true);
+                  }}
+                  className="gap-2 shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  Nouvelle
+                </Button>
               </CardHeader>
               <CardContent>
                 {data.communities.length === 0 ? (
@@ -405,6 +456,29 @@ export default function AdminDashboardPage() {
                           <p className="font-semibold text-foreground truncate">{community.name}</p>
                           <p className="text-xs text-muted-foreground truncate">{community.description || "Aucune description"}</p>
                           <p className="text-[11px] text-muted-foreground mt-1">{formatDate(community.createdAt)}</p>
+                        </div>
+                        <div className="ml-auto flex items-center gap-1 shrink-0">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={`Modifier ${community.name}`}
+                            onClick={() => {
+                              setEditingCommunity(community);
+                              setCommunityDialogOpen(true);
+                            }}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            title={`Supprimer ${community.name}`}
+                            onClick={() => setCommunityToDelete(community)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
                       </div>
                     ))}
@@ -455,6 +529,47 @@ export default function AdminDashboardPage() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <CommunityCreateDialog
+        open={communityDialogOpen}
+        community={editingCommunity}
+        onClose={() => {
+          setCommunityDialogOpen(false);
+          setEditingCommunity(null);
+        }}
+        onSaved={() => {
+          setCommunityDialogOpen(false);
+          setEditingCommunity(null);
+        }}
+      />
+
+      <AlertDialog
+        open={!!communityToDelete}
+        onOpenChange={(open) => !open && setCommunityToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer cette communauté ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              La communauté <strong>{communityToDelete?.name}</strong> sera retirée de Riiverse.
+              Cette action est définitive. Les publications existantes ne seront pas supprimées.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteCommunityMutation.isPending}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteCommunityMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                if (communityToDelete) deleteCommunityMutation.mutate(communityToDelete.id);
+              }}
+            >
+              {deleteCommunityMutation.isPending ? "Suppression…" : "Supprimer définitivement"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Footer />
     </div>

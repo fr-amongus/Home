@@ -131,6 +131,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch(`${apiPrefix}/communities/:id`, async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Réservé aux administrateurs" });
+    const id = Number(req.params.id);
+    const { name, description, imageUrl } = req.body;
+    if (!Number.isInteger(id) || !name || typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({ error: "Données invalides" });
+    }
+    try {
+      const community = await storage.updateCommunity(
+        id,
+        name.trim(),
+        typeof description === "string" && description.trim() ? description.trim() : null,
+        typeof imageUrl === "string" && imageUrl ? imageUrl : null,
+      );
+      if (!community) return res.status(404).json({ error: "Communauté introuvable" });
+      res.json(community);
+    } catch (e: any) {
+      if (e?.message?.includes("unique")) {
+        return res.status(409).json({ error: "Une communauté avec ce nom existe déjà" });
+      }
+      console.error("Community update error:", e);
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
+  app.delete(`${apiPrefix}/communities/:id`, async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Réservé aux administrateurs" });
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Identifiant invalide" });
+    try {
+      const community = await storage.getCommunities();
+      if (!community.some((item: any) => item.id === id)) {
+        return res.status(404).json({ error: "Communauté introuvable" });
+      }
+      await storage.deleteCommunity(id);
+      res.status(204).send();
+    } catch (e) {
+      console.error("Community delete error:", e);
+      res.status(500).json({ error: "Erreur serveur" });
+    }
+  });
+
   // Site settings — theme (public read, admin write)
   app.get(`${apiPrefix}/settings/theme`, async (req, res) => {
     try {

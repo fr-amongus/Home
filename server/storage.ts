@@ -55,6 +55,8 @@ export interface IStorage {
   // Communities
   getCommunities(): Promise<any[]>;
   createCommunity(name: string, description: string | null, imageUrl: string | null): Promise<any>;
+  updateCommunity(id: number, name: string, description: string | null, imageUrl: string | null): Promise<any>;
+  deleteCommunity(id: number): Promise<void>;
 
   // Home Mail
   getMailInbox(userId: number): Promise<any[]>;
@@ -180,6 +182,19 @@ export class DatabaseStorage implements IStorage {
   async createCommunity(name: string, description: string | null, imageUrl: string | null): Promise<any> {
     const result = await db.insert(communities).values({ name, description, imageUrl }).returning();
     return result[0];
+  }
+
+  async updateCommunity(id: number, name: string, description: string | null, imageUrl: string | null): Promise<any> {
+    const result = await db
+      .update(communities)
+      .set({ name, description, imageUrl })
+      .where(eq(communities.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteCommunity(id: number): Promise<void> {
+    await db.delete(communities).where(eq(communities.id, id));
   }
 
   // Comments methods
