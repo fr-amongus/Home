@@ -1,8 +1,11 @@
 import { Link } from "wouter";
+import { useLocation } from "wouter";
+import { useEffect } from "react";
 import { SearchIcon, BellIcon, Home, ChevronDown, Palette, LayoutDashboard } from "lucide-react";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
+import { recordAppRoute } from "@/lib/app-usage";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,6 +20,11 @@ export function NavigationBar() {
   const { user, logoutMutation } = useAuth();
   const { currentTheme } = useTheme();
   const isAdmin = user?.role === "admin";
+  const [location] = useLocation();
+
+  useEffect(() => {
+    recordAppRoute(location);
+  }, [location]);
 
   return (
     <nav className="bg-white shadow-md p-4">
