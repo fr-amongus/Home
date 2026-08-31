@@ -12,6 +12,7 @@ import {
   follows,
   mailMessages, MailMessage,
   communities,
+  adminActions,
   siteSettings,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
@@ -76,6 +77,7 @@ export interface IStorage {
   // Admin dashboard
   getAdminDashboard(): Promise<any>;
   setUserBanned(userId: number, isBanned: boolean): Promise<void>;
+  logAdminAction(actorUserId: number, action: string, targetType: string, targetId?: string | null, details?: string | null): Promise<void>;
 
   // Session Store
   sessionStore: session.Store;
@@ -421,6 +423,7 @@ export class DatabaseStorage implements IStorage {
       usersList,
       communitiesList,
       warningsList,
+      actionsList,
     ] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(users),
       db.select({ count: sql<number>`count(*)` }).from(posts),
@@ -451,6 +454,20 @@ export class DatabaseStorage implements IStorage {
         .innerJoin(users, eq(warnings.userId, users.id))
         .orderBy(desc(warnings.createdAt))
         .limit(25),
+      db.select({
+        id: adminActions.id,
+        actorUserId: adminActions.actorUserId,
+        actorUsername: users.username,
+        action: adminActions.action,
+        targetType: adminActions.targetType,
+        targetId: adminActions.targetId,
+        details: adminActions.details,
+        createdAt: adminActions.createdAt,
+      })
+        .from(adminActions)
+        .leftJoin(users, eq(adminActions.actorUserId, users.id))
+        .orderBy(desc(adminActions.createdAt))
+        .limit(50),
     ]);
 
     return {
@@ -464,11 +481,28 @@ export class DatabaseStorage implements IStorage {
       users: usersList,
       communities: communitiesList,
       warnings: warningsList,
+      actions: actionsList,
     };
   }
 
   async setUserBanned(userId: number, isBanned: boolean): Promise<void> {
     await db.update(users).set({ isBanned }).where(eq(users.id, userId));
+  }
+
+  async logAdminAction(
+    actorUserId: number,
+    action: string,
+    targetType: string,
+    targetId: string | null = null,
+    details: string | null = null,
+  ): Promise<void> {
+    await db.insert(adminActions).values({
+      actorUserId,
+      action,
+      targetType,
+      targetId,
+      details,
+    });
   }
 
   async getContinueWatching(userId: number): Promise<any[]> {

@@ -216,22 +216,28 @@ export function NavigationBar() {
           <button className="text-[#333333] hover:text-primary transition-colors">
             <BellIcon className="text-lg" />
           </button>
-          <div className="flex items-center space-x-2">
-            <AvatarWithInitials
-              name={user?.username || "User"}
-              className="w-8 h-8"
-              fallbackClassName="bg-secondary text-white"
-            />
-            <span className="font-medium text-[#333333]">{user?.username}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => logoutMutation.mutate()}
-              disabled={logoutMutation.isPending}
-            >
-              Logout
-            </Button>
-          </div>
+          {user ? (
+            <div className="flex items-center space-x-2">
+              <AvatarWithInitials
+                name={user.username}
+                className="w-8 h-8"
+                fallbackClassName="bg-secondary text-white"
+              />
+              <span className="font-medium text-[#333333]">{user.username}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => logoutMutation.mutate()}
+                disabled={logoutMutation.isPending}
+              >
+                {logoutMutation.isPending ? "Déconnexion…" : "Déconnexion"}
+              </Button>
+            </div>
+          ) : (
+            <Link href="/auth">
+              <Button size="sm">Se connecter / S'inscrire</Button>
+            </Link>
+          )}
         </div>
       </div>
     </nav>

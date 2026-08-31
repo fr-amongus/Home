@@ -80,6 +80,19 @@ export const communities = pgTable("communities", {
 export const insertCommunitySchema = createInsertSchema(communities);
 export type Community = typeof communities.$inferSelect;
 
+// Audit trail for sensitive administrator actions
+export const adminActions = pgTable("admin_actions", {
+  id: serial("id").primaryKey(),
+  actorUserId: integer("actor_user_id").references(() => users.id).notNull(),
+  action: varchar("action", { length: 60 }).notNull(),
+  targetType: varchar("target_type", { length: 30 }).notNull(),
+  targetId: varchar("target_id", { length: 100 }),
+  details: text("details"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type AdminAction = typeof adminActions.$inferSelect;
+
 // Posts for Riiverse
 export const posts = pgTable("posts", {
   id: serial("id").primaryKey(),
