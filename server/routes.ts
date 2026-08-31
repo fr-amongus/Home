@@ -10,6 +10,7 @@ import { XMLParser } from "fast-xml-parser";
 import multer from "multer";
 import { Client as ObjectStorageClient } from "@replit/object-storage";
 import { randomUUID } from "crypto";
+import { WebSocketServer, WebSocket } from "ws";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 const objectStorage = new ObjectStorageClient();
@@ -221,6 +222,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "theme",
         JSON.stringify({ theme }),
       );
+      broadcastTheme(theme);
       res.json({ theme });
     } catch (e) {
       console.error("Theme set error:", e);
@@ -921,5 +923,38 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
   });
 
   const httpServer = createServer(app);
+  const themeClients = new Set<WebSocket>();
+  const themeSocketServer = new WebSocketServer({ server: httpServer, path: "/ws/theme" });
+
+  themeSocketServer.on("connection", async (socket) => {
+    themeClients.add(socket);
+    socket.on("close", () => themeClients.delete(socket));
+    socket.on("error", () => themeClients.delete(socket));
+
+    try {
+      const theme = (await storage.getSiteSetting("theme")) ?? "default";
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "theme", theme }));
+      }
+    } catch (error) {
+      console.error("Theme websocket initialization error:", error);
+    }
+  });
+
+  const broadcastTheme = (theme: string) => {
+    const message = JSON.stringify({ type: "theme", theme });
+    for (const socket of themeClients) {
+      if (socket.readyState === WebSocket.OPEN) {
+        try {
+          socket.send(message);
+        } catch {
+          themeClients.delete(socket);
+        }
+      } else {
+        themeClients.delete(socket);
+      }
+    }
+  };
+
   return httpServer;
 }
