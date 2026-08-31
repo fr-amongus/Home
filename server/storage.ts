@@ -71,6 +71,10 @@ export interface IStorage {
   getSiteSetting(key: string): Promise<string | null>;
   setSiteSetting(key: string, value: string): Promise<void>;
 
+  // Admin dashboard
+  getAdminDashboard(): Promise<any>;
+  setUserBanned(userId: number, isBanned: boolean): Promise<void>;
+
   // Session Store
   sessionStore: session.Store;
 }
@@ -390,6 +394,66 @@ export class DatabaseStorage implements IStorage {
       .insert(siteSettings)
       .values({ key, value })
       .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedAt: new Date() } });
+  }
+
+  async getAdminDashboard(): Promise<any> {
+    const [
+      userCount,
+      postCount,
+      commentCount,
+      communityCount,
+      warningCount,
+      usersList,
+      communitiesList,
+      warningsList,
+    ] = await Promise.all([
+      db.select({ count: sql<number>`count(*)` }).from(users),
+      db.select({ count: sql<number>`count(*)` }).from(posts),
+      db.select({ count: sql<number>`count(*)` }).from(comments),
+      db.select({ count: sql<number>`count(*)` }).from(communities),
+      db.select({ count: sql<number>`count(*)` }).from(warnings),
+      db.select({
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        role: users.role,
+        warningCount: users.warningCount,
+        isBanned: users.isBanned,
+        createdAt: users.createdAt,
+      }).from(users).orderBy(desc(users.createdAt)).limit(100),
+      db.select().from(communities).orderBy(desc(communities.createdAt)).limit(50),
+      db.select({
+        id: warnings.id,
+        userId: warnings.userId,
+        username: users.username,
+        reason: warnings.reason,
+        warningNumber: warnings.warningNumber,
+        postId: warnings.postId,
+        commentId: warnings.commentId,
+        createdAt: warnings.createdAt,
+      })
+        .from(warnings)
+        .innerJoin(users, eq(warnings.userId, users.id))
+        .orderBy(desc(warnings.createdAt))
+        .limit(25),
+    ]);
+
+    return {
+      stats: {
+        users: Number(userCount[0]?.count ?? 0),
+        posts: Number(postCount[0]?.count ?? 0),
+        comments: Number(commentCount[0]?.count ?? 0),
+        communities: Number(communityCount[0]?.count ?? 0),
+        warnings: Number(warningCount[0]?.count ?? 0),
+      },
+      users: usersList,
+      communities: communitiesList,
+      warnings: warningsList,
+    };
+  }
+
+  async setUserBanned(userId: number, isBanned: boolean): Promise<void> {
+    await db.update(users).set({ isBanned }).where(eq(users.id, userId));
   }
 
   async getContinueWatching(userId: number): Promise<any[]> {

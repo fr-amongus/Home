@@ -155,6 +155,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin dashboard
+  app.get(`${apiPrefix}/admin/dashboard`, async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Réservé aux administrateurs" });
+    try {
+      res.json(await storage.getAdminDashboard());
+    } catch (error) {
+      console.error("Admin dashboard error:", error);
+      res.status(500).json({ error: "Impossible de charger le tableau de bord" });
+    }
+  });
+
+  app.patch(`${apiPrefix}/admin/users/:id/ban`, async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+    if (req.user.role !== "admin") return res.status(403).json({ error: "Réservé aux administrateurs" });
+    const userId = Number(req.params.id);
+    const { isBanned } = req.body;
+    if (!Number.isInteger(userId) || typeof isBanned !== "boolean") {
+      return res.status(400).json({ error: "Données invalides" });
+    }
+    if (userId === req.user.id && isBanned) {
+      return res.status(400).json({ error: "Vous ne pouvez pas bannir votre propre compte" });
+    }
+    try {
+      const target = await storage.getUser(userId);
+      if (!target) return res.status(404).json({ error: "Utilisateur introuvable" });
+      await storage.setUserBanned(userId, isBanned);
+      res.json({ id: userId, isBanned });
+    } catch (error) {
+      console.error("Admin ban update error:", error);
+      res.status(500).json({ error: "Impossible de modifier le statut de l'utilisateur" });
+    }
+  });
+
   // Riiverse posts
   app.get(`${apiPrefix}/posts`, async (req, res) => {
     try {
