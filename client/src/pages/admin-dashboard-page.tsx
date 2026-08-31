@@ -8,6 +8,7 @@ import {
   ChevronRight,
   MessagesSquare,
   FolderOpen,
+  History,
   LayoutDashboard,
   MessageSquare,
   Palette,
@@ -72,6 +73,17 @@ interface AdminWarning {
   createdAt: string;
 }
 
+interface AdminAction {
+  id: number;
+  actorUserId: number;
+  actorUsername: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  details: string | null;
+  createdAt: string;
+}
+
 interface DashboardData {
   stats: {
     users: number;
@@ -83,6 +95,7 @@ interface DashboardData {
   users: AdminUser[];
   communities: AdminCommunity[];
   warnings: AdminWarning[];
+  actions: AdminAction[];
 }
 
 const emptyDashboard: DashboardData = {
@@ -90,6 +103,16 @@ const emptyDashboard: DashboardData = {
   users: [],
   communities: [],
   warnings: [],
+  actions: [],
+};
+
+const actionLabels: Record<string, string> = {
+  "theme.change": "Changement de thème",
+  "user.ban": "Bannissement d'utilisateur",
+  "user.unban": "Réactivation d'utilisateur",
+  "community.create": "Création de communauté",
+  "community.update": "Modification de communauté",
+  "community.delete": "Suppression de communauté",
 };
 
 function formatDate(value: string) {
@@ -273,6 +296,7 @@ export default function AdminDashboardPage() {
             <TabsTrigger value="users" className="gap-2"><Users className="w-4 h-4" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="communities" className="gap-2"><FolderOpen className="w-4 h-4" />Communautés</TabsTrigger>
             <TabsTrigger value="warnings" className="gap-2"><AlertTriangle className="w-4 h-4" />Modération</TabsTrigger>
+            <TabsTrigger value="history" className="gap-2"><History className="w-4 h-4" />Historique</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -521,6 +545,67 @@ export default function AdminDashboardPage() {
                           <TableCell className="text-sm text-muted-foreground">{formatDate(warning.createdAt)}</TableCell>
                         </TableRow>
                       ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="history">
+            <Card>
+              <CardHeader>
+                <CardTitle>Historique des actions administrateur</CardTitle>
+                <CardDescription>
+                  Les actions sensibles sont conservées avec leur auteur et leur date.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {data.actions.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-muted-foreground">
+                    <History className="w-10 h-10 mx-auto mb-3 opacity-50" />
+                    Aucune action administrateur enregistrée.
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Administrateur</TableHead>
+                        <TableHead>Action</TableHead>
+                        <TableHead>Cible</TableHead>
+                        <TableHead>Détails</TableHead>
+                        <TableHead>Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.actions.map((action) => {
+                        let details = "";
+                        try {
+                          const parsed = action.details ? JSON.parse(action.details) : null;
+                          details = parsed?.name || parsed?.username || parsed?.theme || "";
+                        } catch {
+                          details = action.details || "";
+                        }
+                        return (
+                          <TableRow key={action.id}>
+                            <TableCell className="font-medium">
+                              {action.actorUsername || "Administrateur supprimé"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={action.action.endsWith(".delete") || action.action === "user.ban" ? "destructive" : "outline"}>
+                                {actionLabels[action.action] || action.action}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {action.targetType}{action.targetId ? ` #${action.targetId}` : ""}
+                            </TableCell>
+                            <TableCell className="max-w-[220px] truncate text-sm">{details || "—"}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                              {formatDate(action.createdAt)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 )}

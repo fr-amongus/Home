@@ -5,9 +5,11 @@ import { Users, Tv, Download, Info, Mail, Newspaper, Settings, Gamepad, Radio, S
 import { useLanguage } from "@/hooks/use-language";
 import { Link, useLocation } from "wouter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function HomePage() {
   const { t, language, setLanguage } = useLanguage();
+  const { user, logoutMutation } = useAuth();
   const [location, navigate] = useLocation();
   
   // Langues disponibles
@@ -48,9 +50,22 @@ export default function HomePage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Link href="/auth">
-                <Button>Se connecter / S'inscrire</Button>
-              </Link>
+              {user ? (
+                <div className="flex items-center gap-3">
+                  <span className="font-medium text-gray-700">{user.username}</span>
+                  <Button
+                    variant="outline"
+                    onClick={() => logoutMutation.mutate()}
+                    disabled={logoutMutation.isPending}
+                  >
+                    {logoutMutation.isPending ? "Déconnexion…" : "Déconnexion"}
+                  </Button>
+                </div>
+              ) : (
+                <Link href="/auth">
+                  <Button>Se connecter / S'inscrire</Button>
+                </Link>
+              )}
             </div>
           </div>
           
@@ -92,13 +107,21 @@ export default function HomePage() {
             Un compte unique pour accéder à tout l'écosystème home : Riiverse, TVii+, et toutes les applications pour Wii U, 3DS et Wii.
           </p>
           
-          {/* Boutons de connexion centrés */}
+          {/* Action principale adaptée à l'état de connexion */}
           <div className="flex justify-center gap-4 mb-12">
-            <Link href="/auth">
-              <Button size="lg" className="bg-blue-600 hover:bg-blue-700 px-8">
-                Se connecter / S'inscrire
-              </Button>
-            </Link>
+            {user ? (
+              <Link href="/profile">
+                <Button size="lg" className="bg-blue-600 hover:bg-blue-700 px-8">
+                  Voir mon profil
+                </Button>
+              </Link>
+            ) : (
+              <Link href="/auth">
+                <Button size="lg" className="bg-blue-600 hover:bg-blue-700 px-8">
+                  Se connecter / S'inscrire
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
 

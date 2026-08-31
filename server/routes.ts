@@ -121,6 +121,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     try {
       const community = await storage.createCommunity(name.trim(), description || null, imageUrl || null);
+      await storage.logAdminAction(
+        req.user.id,
+        "community.create",
+        "community",
+        String(community.id),
+        JSON.stringify({ name: community.name }),
+      );
       res.status(201).json(community);
     } catch (e: any) {
       if (e?.message?.includes("unique")) {
@@ -147,6 +154,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         typeof imageUrl === "string" && imageUrl ? imageUrl : null,
       );
       if (!community) return res.status(404).json({ error: "Communauté introuvable" });
+      await storage.logAdminAction(
+        req.user.id,
+        "community.update",
+        "community",
+        String(community.id),
+        JSON.stringify({ name: community.name }),
+      );
       res.json(community);
     } catch (e: any) {
       if (e?.message?.includes("unique")) {
@@ -164,10 +178,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!Number.isInteger(id)) return res.status(400).json({ error: "Identifiant invalide" });
     try {
       const community = await storage.getCommunities();
-      if (!community.some((item: any) => item.id === id)) {
+      const target = community.find((item: any) => item.id === id);
+      if (!target) {
         return res.status(404).json({ error: "Communauté introuvable" });
       }
       await storage.deleteCommunity(id);
+      await storage.logAdminAction(
+        req.user.id,
+        "community.delete",
+        "community",
+        String(id),
+        JSON.stringify({ name: target.name }),
+      );
       res.status(204).send();
     } catch (e) {
       console.error("Community delete error:", e);
@@ -192,6 +214,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!theme || typeof theme !== "string") return res.status(400).json({ error: "Thème invalide" });
     try {
       await storage.setSiteSetting("theme", theme);
+      await storage.logAdminAction(
+        req.user.id,
+        "theme.change",
+        "site",
+        "theme",
+        JSON.stringify({ theme }),
+      );
       res.json({ theme });
     } catch (e) {
       console.error("Theme set error:", e);
@@ -226,6 +255,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const target = await storage.getUser(userId);
       if (!target) return res.status(404).json({ error: "Utilisateur introuvable" });
       await storage.setUserBanned(userId, isBanned);
+      await storage.logAdminAction(
+        req.user.id,
+        isBanned ? "user.ban" : "user.unban",
+        "user",
+        String(userId),
+        JSON.stringify({ username: target.username }),
+      );
       res.json({ id: userId, isBanned });
     } catch (error) {
       console.error("Admin ban update error:", error);
