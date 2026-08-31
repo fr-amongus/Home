@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { SearchIcon, BellIcon, Home, ChevronDown, Palette } from "lucide-react";
+import { SearchIcon, BellIcon, Home, ChevronDown, Palette, LayoutDashboard } from "lucide-react";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
@@ -159,6 +159,12 @@ export function NavigationBar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-52">
                 <DropdownMenuLabel className="text-xs text-gray-500 uppercase tracking-wide">Apparence du site</DropdownMenuLabel>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin" className="flex items-center gap-2">
+                    <LayoutDashboard className="w-4 h-4 text-primary" />
+                    Tableau de bord
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/admin/theme" className="flex items-center gap-2">
                     <Palette className="w-4 h-4 text-primary" />

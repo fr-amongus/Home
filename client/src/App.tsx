@@ -34,11 +34,13 @@ import { AuthProvider } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
 import { ThemeProvider } from "./hooks/use-theme";
 import AdminThemePage from "@/pages/admin-theme-page";
+import AdminDashboardPage from "@/pages/admin-dashboard-page";
 
 function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
+      <Route path="/admin" component={AdminDashboardPage} />
       <Route path="/admin/theme" component={AdminThemePage} />
       <Route path="/" component={HomePage} />
       <Route path="/profile" component={ProfilePage} />
