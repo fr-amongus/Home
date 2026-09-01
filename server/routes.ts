@@ -11,9 +11,81 @@ import multer from "multer";
 import { Client as ObjectStorageClient } from "@replit/object-storage";
 import { randomUUID } from "crypto";
 import { WebSocketServer, WebSocket } from "ws";
+import type { InstalledAppFile } from "@shared/schema";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const appUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 501 },
+});
 const objectStorage = new ObjectStorageClient();
+
+function requireAdmin(req: any, res: any): boolean {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return false;
+  }
+  if (req.user?.role !== "admin") {
+    res.status(403).json({ error: "Réservé aux administrateurs" });
+    return false;
+  }
+  return true;
+}
+
+function toAppSlug(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70);
+}
+
+function safeAppPath(value: string): string | null {
+  const normalized = value.replace(/\\/g, "/").replace(/^\/+/, "");
+  const parts = normalized.split("/").filter(Boolean);
+  if (!parts.length || parts.some((part) => part === "." || part === ".." || part.includes("\0"))) {
+    return null;
+  }
+  return parts.join("/");
+}
+
+function contentTypeForPath(filePath: string): string {
+  const extension = filePath.split(".").pop()?.toLowerCase();
+  const types: Record<string, string> = {
+    html: "text/html; charset=utf-8",
+    css: "text/css; charset=utf-8",
+    js: "text/javascript; charset=utf-8",
+    mjs: "text/javascript; charset=utf-8",
+    json: "application/json; charset=utf-8",
+    svg: "image/svg+xml",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    gif: "image/gif",
+    webp: "image/webp",
+    ico: "image/x-icon",
+    woff: "font/woff",
+    woff2: "font/woff2",
+    ttf: "font/ttf",
+    wasm: "application/wasm",
+    txt: "text/plain; charset=utf-8",
+  };
+  return types[extension || ""] || "application/octet-stream";
+}
+
+function publicInstalledApp(app: any) {
+  return {
+    id: app.id,
+    slug: app.slug,
+    name: app.name,
+    description: app.description,
+    iconUrl: app.iconUrl,
+    version: app.version,
+    updatedAt: app.updatedAt,
+  };
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -101,6 +173,216 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.setHeader("Content-Length", buf.length);
     res.end(buf);
   });
+
+  // Public catalog for applications installed by administrators.
+  app.get(`${apiPrefix}/apps`, async (_req, res) => {
+    try {
+      const apps = await storage.getInstalledApps();
+      res.json(apps.map(publicInstalledApp));
+    } catch (error) {
+      console.error("Installed apps catalog error:", error);
+      res.status(500).json({ error: "Impossible de charger les applications" });
+    }
+  });
+
+  // Admin-only application management API. Uploaded files are static browser assets;
+  // arbitrary imported servers are intentionally never executed by this process.
+  app.get(`${apiPrefix}/admin/apps`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const apps = await storage.getInstalledApps();
+      res.json(apps.map((installedApp) => ({
+        ...publicInstalledApp(installedApp),
+        entryPath: installedApp.entryPath,
+        fileCount: installedApp.fileManifest.length,
+      })));
+    } catch (error) {
+      console.error("Admin installed apps error:", error);
+      res.status(500).json({ error: "Impossible de charger les applications" });
+    }
+  });
+
+  app.post(`${apiPrefix}/admin/apps`, appUpload.fields([
+    { name: "files", maxCount: 500 },
+    { name: "icon", maxCount: 1 },
+  ]), async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+
+    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
+    const requestedSlug = typeof req.body.slug === "string" ? req.body.slug.trim() : "";
+    if (!name || name.length > 120) {
+      return res.status(400).json({ error: "Le nom de l'application est requis (120 caractères maximum)." });
+    }
+
+    const slug = toAppSlug(requestedSlug || name);
+    if (!slug) return res.status(400).json({ error: "Le nom ne permet pas de créer une adresse valide." });
+
+    const filesByField = req.files as Record<string, Express.Multer.File[]> | undefined;
+    const files = filesByField?.files || [];
+    const icon = filesByField?.icon?.[0];
+    if (icon && !["image/jpeg", "image/png", "image/gif", "image/webp"].includes(icon.mimetype)) {
+      return res.status(400).json({ error: "L'icône doit être au format JPEG, PNG, GIF ou WebP." });
+    }
+    const totalBytes = files.reduce((total, file) => total + file.size, 0);
+    if (totalBytes > 50 * 1024 * 1024) {
+      return res.status(413).json({ error: "Le dossier dépasse la limite totale de 50 Mo." });
+    }
+
+    const current = await storage.getInstalledAppBySlug(slug);
+    if (!current && files.length === 0) {
+      return res.status(400).json({ error: "Sélectionnez le dossier de l'application à importer." });
+    }
+
+    const safeFiles = files.map((file) => ({
+      file,
+      path: safeAppPath(file.originalname),
+    }));
+    if (safeFiles.some((item) => !item.path)) {
+      return res.status(400).json({ error: "Le dossier contient un chemin de fichier invalide." });
+    }
+    const paths = safeFiles.map((item) => item.path as string);
+    if (new Set(paths).size !== paths.length) {
+      return res.status(400).json({ error: "Le dossier contient des fichiers en double." });
+    }
+
+    let entryPath = current?.entryPath || "";
+    if (files.length > 0) {
+      const availablePaths = new Set(paths);
+      const entryCandidates = [
+        "index.html",
+        "dist/index.html",
+        "build/index.html",
+        "client/dist/index.html",
+        "client/build/index.html",
+      ];
+      entryPath = entryCandidates.find((candidate) => availablePaths.has(candidate)) || "";
+      if (!entryPath) {
+        return res.status(400).json({
+          error: "Le dossier doit contenir un index.html à la racine ou dans dist/build (y compris client/dist ou client/build).",
+        });
+      }
+    }
+
+    try {
+      const nextVersion = (current?.version || 0) + (files.length > 0 ? 1 : 0);
+      let fileManifest: InstalledAppFile[] | undefined;
+      if (files.length > 0) {
+        fileManifest = [];
+        for (const item of safeFiles) {
+          const path = item.path as string;
+          const key = `apps/${slug}/v${nextVersion}/${path}`;
+          const result = await objectStorage.uploadFromBytes(key, item.file.buffer, {
+          });
+          if (!result.ok) {
+            console.error("Installed app file upload error:", result.error);
+            return res.status(500).json({ error: "Un fichier de l'application n'a pas pu être stocké." });
+          }
+          const contentType = item.file.mimetype && item.file.mimetype !== "application/octet-stream"
+            ? item.file.mimetype
+            : contentTypeForPath(path);
+          fileManifest.push({
+            path,
+            storageKey: key,
+            contentType,
+            size: item.file.size,
+          });
+        }
+      }
+
+      let iconUrl = current?.iconUrl || null;
+      if (icon) {
+        const iconExtension = icon.originalname.split(".").pop()?.toLowerCase() || "png";
+        const iconKey = `apps/${slug}/icon-${randomUUID()}.${iconExtension}`;
+        const iconResult = await objectStorage.uploadFromBytes(iconKey, icon.buffer, {
+        });
+        if (!iconResult.ok) {
+          console.error("Installed app icon upload error:", iconResult.error);
+          return res.status(500).json({ error: "L'icône n'a pas pu être stockée." });
+        }
+        iconUrl = `/api/images/${encodeURIComponent(iconKey)}`;
+      }
+
+      const installedApp = await storage.saveInstalledApp({
+        slug,
+        name,
+        description: description || null,
+        iconUrl,
+        entryPath,
+        fileManifest,
+      });
+      await storage.logAdminAction(
+        req.user.id,
+        current ? (files.length > 0 ? "app.update" : "app.edit") : "app.install",
+        "app",
+        slug,
+        JSON.stringify({ name: installedApp.name, version: installedApp.version }),
+      );
+      res.status(current ? 200 : 201).json(publicInstalledApp(installedApp));
+    } catch (error: any) {
+      console.error("Installed app save error:", error);
+      if (error?.code === "23505") {
+        return res.status(409).json({ error: "Une application avec ce nom existe déjà." });
+      }
+      res.status(500).json({ error: "Impossible d'enregistrer l'application." });
+    }
+  });
+
+  app.delete(`${apiPrefix}/admin/apps/:slug`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    const slug = toAppSlug(req.params.slug || "");
+    const installedApp = await storage.getInstalledAppBySlug(slug);
+    if (!installedApp) return res.status(404).json({ error: "Application introuvable" });
+    try {
+      await storage.deleteInstalledApp(slug);
+      await storage.logAdminAction(
+        req.user.id,
+        "app.delete",
+        "app",
+        slug,
+        JSON.stringify({ name: installedApp.name }),
+      );
+      res.status(204).send();
+    } catch (error) {
+      console.error("Installed app delete error:", error);
+      res.status(500).json({ error: "Impossible de supprimer l'application." });
+    }
+  });
+
+  async function serveInstalledApp(req: any, res: any) {
+    const slug = toAppSlug(req.params.slug || "");
+    const installedApp = await storage.getInstalledAppBySlug(slug);
+    if (!installedApp) return res.status(404).send("Application introuvable");
+
+    const requestedPath = req.params[0] ? safeAppPath(decodeURIComponent(req.params[0])) : null;
+    const path = requestedPath || installedApp.entryPath;
+    const file = (installedApp.fileManifest as InstalledAppFile[]).find((item) => item.path === path);
+    if (!file) {
+      const acceptsHtml = String(req.headers.accept || "").includes("text/html");
+      if (acceptsHtml && !path.includes(".")) {
+        const entryFile = (installedApp.fileManifest as InstalledAppFile[]).find((item) => item.path === installedApp.entryPath);
+        if (entryFile) return serveInstalledAppFile(entryFile, installedApp, req, res);
+      }
+      return res.status(404).send("Fichier de l'application introuvable");
+    }
+    return serveInstalledAppFile(file, installedApp, req, res);
+  }
+
+  async function serveInstalledAppFile(file: InstalledAppFile, installedApp: any, _req: any, res: any) {
+    const result = await objectStorage.downloadAsBytes(file.storageKey);
+    if (!result.ok || !result.value) return res.status(404).send("Fichier de l'application introuvable");
+    const raw = Array.isArray(result.value) ? result.value[0] : result.value;
+    const buffer = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+    res.setHeader("Content-Type", file.contentType || contentTypeForPath(file.path));
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("Content-Security-Policy", "sandbox allow-scripts; default-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:;");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Length", buffer.length);
+    res.end(buffer);
+  }
+
+  app.get("/apps/:slug", serveInstalledApp);
+  app.get("/apps/:slug/*", serveInstalledApp);
 
   // Communities
   app.get(`${apiPrefix}/communities`, async (req, res) => {

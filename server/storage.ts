@@ -13,6 +13,7 @@ import {
   mailMessages, MailMessage,
   communities,
   adminActions,
+  installedApps, InstalledApp, InstalledAppFile,
   siteSettings,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
@@ -78,6 +79,19 @@ export interface IStorage {
   getAdminDashboard(): Promise<any>;
   setUserBanned(userId: number, isBanned: boolean): Promise<void>;
   logAdminAction(actorUserId: number, action: string, targetType: string, targetId?: string | null, details?: string | null): Promise<void>;
+
+  // Administrator-installed applications
+  getInstalledApps(): Promise<InstalledApp[]>;
+  getInstalledAppBySlug(slug: string): Promise<InstalledApp | undefined>;
+  saveInstalledApp(data: {
+    slug: string;
+    name: string;
+    description: string | null;
+    iconUrl: string | null;
+    entryPath: string;
+    fileManifest?: InstalledAppFile[];
+  }): Promise<InstalledApp>;
+  deleteInstalledApp(slug: string): Promise<void>;
 
   // Session Store
   sessionStore: session.Store;
@@ -503,6 +517,54 @@ export class DatabaseStorage implements IStorage {
       targetId,
       details,
     });
+  }
+
+  async getInstalledApps(): Promise<InstalledApp[]> {
+    return await db.select().from(installedApps).orderBy(installedApps.name);
+  }
+
+  async getInstalledAppBySlug(slug: string): Promise<InstalledApp | undefined> {
+    const result = await db.select().from(installedApps).where(eq(installedApps.slug, slug)).limit(1);
+    return result[0];
+  }
+
+  async saveInstalledApp(data: {
+    slug: string;
+    name: string;
+    description: string | null;
+    iconUrl: string | null;
+    entryPath: string;
+    fileManifest?: InstalledAppFile[];
+  }): Promise<InstalledApp> {
+    const current = await this.getInstalledAppBySlug(data.slug);
+    const values = {
+      ...data,
+      fileManifest: data.fileManifest ?? current?.fileManifest ?? [],
+      version: current ? current.version + (data.fileManifest ? 1 : 0) : 1,
+      updatedAt: new Date(),
+    };
+
+    const result = await db
+      .insert(installedApps)
+      .values(values)
+      .onConflictDoUpdate({
+        target: installedApps.slug,
+        set: {
+          name: values.name,
+          description: values.description,
+          iconUrl: values.iconUrl,
+          entryPath: values.entryPath,
+          fileManifest: values.fileManifest,
+          version: values.version,
+          updatedAt: values.updatedAt,
+        },
+      })
+      .returning();
+    return result[0];
+  }
+
+  async deleteInstalledApp(slug: string): Promise<void> {
+    await db.delete(installedApps).where(eq(installedApps.slug, slug));
   }
 
   async getContinueWatching(userId: number): Promise<any[]> {
