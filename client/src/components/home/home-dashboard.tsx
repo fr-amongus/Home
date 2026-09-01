@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
+  AppWindow,
   ArrowDown,
   ArrowRight,
   ArrowUp,
@@ -49,8 +50,19 @@ type AppDefinition = {
   name: string;
   description: string;
   href: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  iconUrl?: string | null;
   color: string;
+};
+
+type InstalledApp = {
+  id: number;
+  slug: string;
+  name: string;
+  description: string | null;
+  iconUrl: string | null;
+  version: number;
+  updatedAt: string;
 };
 
 type ActivityItem = {
@@ -135,7 +147,7 @@ function appLink(app: AppDefinition, onOpen: () => void, className = "") {
     <Link href={app.href} onClick={onOpen} className={`group block ${className}`}>
       <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${app.color} text-white shadow-sm`}>
-          <Icon className="h-5 w-5" />
+          {app.iconUrl ? <img src={app.iconUrl} alt="" className="h-full w-full rounded-xl object-cover" /> : Icon ? <Icon className="h-5 w-5" /> : <AppWindow className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-foreground">{app.name}</p>
@@ -196,14 +208,31 @@ export function HomeDashboard() {
     staleTime: 15 * 60_000,
     retry: 1,
   });
+  const installedAppsQuery = useQuery<InstalledApp[]>({
+    queryKey: ["/api/apps"],
+    queryFn: () => fetchJson("/api/apps"),
+    staleTime: 30_000,
+  });
 
+  const installedApps = useMemo(
+    () => (installedAppsQuery.data || []).map((app): AppDefinition => ({
+      id: `installed:${app.slug}`,
+      name: app.name,
+      description: app.description || "Application installée par l'administration",
+      href: `/apps/${app.slug}`,
+      iconUrl: app.iconUrl,
+      color: "bg-primary",
+    })),
+    [installedAppsQuery.data],
+  );
+  const allApps = useMemo(() => [...APP_CATALOG, ...installedApps], [installedApps]);
   const recentApps = useMemo(
-    () => recentIds.map((id) => APP_CATALOG.find((app) => app.id === id)).filter((app): app is AppDefinition => !!app),
-    [recentIds],
+    () => recentIds.map((id) => allApps.find((app) => app.id === id)).filter((app): app is AppDefinition => !!app),
+    [allApps, recentIds],
   );
   const shortcuts = useMemo(
-    () => shortcutIds.map((id) => APP_CATALOG.find((app) => app.id === id)).filter((app): app is AppDefinition => !!app),
-    [shortcutIds],
+    () => shortcutIds.map((id) => allApps.find((app) => app.id === id)).filter((app): app is AppDefinition => !!app),
+    [allApps, shortcutIds],
   );
   const latestMessages = (messagesQuery.data || []).slice(0, 3);
   const latestActivities = (activitiesQuery.data || []).slice(0, 4);
@@ -388,6 +417,20 @@ export function HomeDashboard() {
           </Card>
         </section>
 
+        {installedApps.length > 0 && (
+          <section>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><AppWindow className="h-5 w-5 text-primary" />Applications installées</CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">Applications ajoutées et maintenues par l'administration.</p>
+              </CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {installedApps.map((app) => appLink(app, () => openApp(app.id), "min-w-0"))}
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
         <section>
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0">
@@ -412,7 +455,7 @@ export function HomeDashboard() {
                       <div key={app.id} className="relative">
                         <Link href={app.href} onClick={() => openApp(app.id)} className="group block">
                           <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
-                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${app.color} text-white`}><Icon className="h-5 w-5" /></div>
+                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${app.color} text-white`}>{app.iconUrl ? <img src={app.iconUrl} alt="" className="h-full w-full rounded-xl object-cover" /> : Icon ? <Icon className="h-5 w-5" /> : <AppWindow className="h-5 w-5" />}</div>
                             <span className="min-w-0 flex-1 truncate font-semibold">{app.name}</span><ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
                           </div>
                         </Link>

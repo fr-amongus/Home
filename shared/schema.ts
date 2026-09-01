@@ -93,6 +93,29 @@ export const adminActions = pgTable("admin_actions", {
 
 export type AdminAction = typeof adminActions.$inferSelect;
 
+// Applications installed and published by an administrator
+export type InstalledAppFile = {
+  path: string;
+  storageKey: string;
+  contentType: string;
+  size: number;
+};
+
+export const installedApps = pgTable("installed_apps", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull(),
+  description: text("description"),
+  iconUrl: text("icon_url"),
+  entryPath: text("entry_path").notNull(),
+  fileManifest: json("file_manifest").$type<InstalledAppFile[]>().notNull(),
+  version: integer("version").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type InstalledApp = typeof installedApps.$inferSelect;
+
 // Posts for Riiverse
 export const posts = pgTable("posts", {
   id: serial("id").primaryKey(),

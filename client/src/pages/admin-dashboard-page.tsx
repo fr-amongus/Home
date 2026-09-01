@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  AppWindow,
   Ban,
   CheckCircle2,
   ChevronRight,
@@ -24,6 +25,7 @@ import {
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { CommunityCreateDialog } from "@/components/riiverse/community-create-dialog";
+import { AdminAppsManager } from "@/components/admin/admin-apps-manager";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -113,6 +115,10 @@ const actionLabels: Record<string, string> = {
   "community.create": "Création de communauté",
   "community.update": "Modification de communauté",
   "community.delete": "Suppression de communauté",
+  "app.install": "Installation d'application",
+  "app.update": "Mise à jour d'application",
+  "app.edit": "Modification d'application",
+  "app.delete": "Suppression d'application",
 };
 
 function formatDate(value: string) {
@@ -295,6 +301,7 @@ export default function AdminDashboardPage() {
             <TabsTrigger value="overview" className="gap-2"><LayoutDashboard className="w-4 h-4" />Vue d'ensemble</TabsTrigger>
             <TabsTrigger value="users" className="gap-2"><Users className="w-4 h-4" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="communities" className="gap-2"><FolderOpen className="w-4 h-4" />Communautés</TabsTrigger>
+            <TabsTrigger value="apps" className="gap-2"><AppWindow className="w-4 h-4" />Applications</TabsTrigger>
             <TabsTrigger value="warnings" className="gap-2"><AlertTriangle className="w-4 h-4" />Modération</TabsTrigger>
             <TabsTrigger value="history" className="gap-2"><History className="w-4 h-4" />Historique</TabsTrigger>
           </TabsList>
@@ -510,6 +517,10 @@ export default function AdminDashboardPage() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="apps">
+            <AdminAppsManager />
           </TabsContent>
 
           <TabsContent value="warnings">

@@ -43,6 +43,10 @@ export function recordAppUse(appId: string): string[] {
 }
 
 export function recordAppRoute(path: string): string[] | null {
+  if (path.startsWith("/apps/")) {
+    const slug = path.slice("/apps/".length).split("/")[0];
+    return slug ? recordAppUse(`installed:${slug}`) : null;
+  }
   const appId = APP_ROUTES[path];
   return appId ? recordAppUse(appId) : null;
 }

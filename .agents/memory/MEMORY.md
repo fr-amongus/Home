@@ -1,1 +1,2 @@
 - [Modèle Groq Home GPT](groq-model-configuration.md) — garder le modèle configurable car les identifiants du fournisseur peuvent être retirés.
+- [Applications importées](installed-apps-security.md) — publier les sorties web compilées dans un sandbox plutôt que lancer un serveur tiers dans l’application principale.
