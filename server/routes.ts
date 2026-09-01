@@ -467,6 +467,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const groqKey = process.env.OPENAI_API_KEY;
+    const homeGptModel = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
     const openai = new OpenAI({
       apiKey: groqKey,
       baseURL: "https://api.groq.com/openai/v1",
@@ -515,7 +516,7 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
       messages.push({ role: "user", content: message });
 
       const completion = await openai.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
+        model: homeGptModel,
         messages,
         max_tokens: 800,
         temperature: 0.7,
@@ -580,8 +581,8 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
       },
       {
         id: "home-5",
-        title: "Home-GPT propulsé par Groq llama-3.3-70b",
-        summary: "L'assistant IA de l'écosystème utilise maintenant le modèle llama-3.3-70b-versatile via l'API Groq pour des réponses ultra-rapides sur Nintendo.",
+        title: "Home-GPT propulsé par Groq",
+        summary: "L'assistant IA de l'écosystème utilise désormais un modèle Groq compatible pour des réponses rapides sur Nintendo.",
         url: "",
         category: "home",
         source: "home.general.com",

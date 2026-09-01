@@ -1,0 +1,1 @@
+- [Modèle Groq Home GPT](groq-model-configuration.md) — garder le modèle configurable car les identifiants du fournisseur peuvent être retirés.
