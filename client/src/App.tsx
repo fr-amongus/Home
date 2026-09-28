@@ -35,6 +35,8 @@ import { LanguageProvider } from "./hooks/use-language";
 import { ThemeProvider } from "./hooks/use-theme";
 import AdminThemePage from "@/pages/admin-theme-page";
 import AdminDashboardPage from "@/pages/admin-dashboard-page";
+import InstalledAppPage from "@/pages/installed-app-page";
+import UpdatesPage from "@/pages/updates-page";
 
 function Router() {
   return (
@@ -66,6 +68,8 @@ function Router() {
       <Route path="/3dscore" component={ThreeDScorePage} />
       <Route path="/give-mii-real-youtube" component={GiveMiiRealYoutubePage} />
       <Route path="/home-chat-x" component={HomeChatXPage} />
+      <Route path="/updates" component={UpdatesPage} />
+      <Route path="/apps/:slug" component={InstalledAppPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>

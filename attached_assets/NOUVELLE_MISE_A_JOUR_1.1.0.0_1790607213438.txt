@@ -1,0 +1,82 @@
+Note pour la mise a jour 1.1.0.0 de Home
+
+
+Bugs !!!
+
+1: l'intégration d'application depuis le tableau de bord admin affiche bien l'application mais une erreur " 404page not found Did you forget to add the page to the router? " viens avec
+( cela vaut pour les appli en HTML mais les appli complexe je ne sais pas )
+
+2: la version de Home sur Windows fonctionne mais il y a plusieurs problème 
+
+Les intégration ne sont pas affiché dans le menu de toute les applications ( intégration = appli externe HTML ou complexe ajouté depuis l'admin panel )
+
+il n'y a pas une mise a jour qui ce fait au démarrage de la version Windows mais cela vaut aussi pour la version de Home avec le setup tu verra ( je veux au moins qu'il y ait une page de vérification de mise a jour comme discord )
+
+3: bugs trouvé avec une vérification avancé 
+
+Fix the following dependency vulnerabilities:
+
+[High] multer@2.2.0 (GHSA-535w-7cp7-47q4@multer-2.2.0)
+[High] browserslist@4.24.4 (GHSA-73wf-gq98-2v4g@browserslist-4.24.4)
+[High] browserslist@4.24.4 (GHSA-c83g-rgw3-j3cx@browserslist-4.24.4)
+[High] multer@2.2.0 (GHSA-qfvm-cv95-jqjf@multer-2.2.0)
+[High] multer@2.2.0 (GHSA-wc9g-mqfw-jrwm@multer-2.2.0)
+[Medium] qs@6.15.3 (GHSA-4mjr-xmp4-gh2g@qs-6.15.3)
+[Medium] postcss-selector-parser@6.1.2 (GHSA-w9m9-85wc-3x92@postcss-selector-parser-6.1.2)
+[Low] multer@2.2.0 (GHSA-qvfw-j98x-7q72@multer-2.2.0)
+[Low] qs@6.15.3 (GHSA-x5fp-wj9c-mxmx@qs-6.15.3)
+
+ne t'embête pas a cherché plus si les bugs son corrigé ( je parle pour les bugs avancé )
+
+4: Home GPT ne réponds toujours pas
+
+5: dans TV+ les trailer ne sont pas accessible dans le sens le lien ne marche pas et il faut régulièrement des trailer très récent surtout pour Nintendo avec les Nintendo direct il faudrait une fonction d'ajout de trailer manuellement avec l'admin panel et un ajout automatique
+
+6: j'ai remarqué que l'un de mes compte Home " bober " avait disparue de l'amin panel et je me demandait si les compte expirai ? mmm c'est un truc a réglé
+
+7: quand je met une intégration elle est intégré a Home et sont-elles visible pour tout le monde ? et elles sont stocker où ? si elles sont est stocker nul part je propose de mettre les intégration dans un dossier appelé ( intégration-Home ) dedans chaque intégration doit être s'éparé genre HTML et appli complexe ( une capture d'écran sera fournit ) 
+
+8: en essayant de mettre une intégration d'un un site web full stack avec blink.new une erreur disant que il y a des fichier en double qui m'empêche d'appliqué l'intégration au site contrairement au HTML où là c'était une erreur 404 ….. c'est embêtant je me doute que ce n'est pas que blink qui fait ça mais j'ai pas essayé pour autant   
+
+des capture d'écran seront fournie avec en cas de besoin
+
+ajout !!! 
+
+1: la version de Home sur le site et l'application Windows " 1.1.0.0 " la version sera marqué tout en bas du site ou de l'application
+
+2: créé un dossier Android-Home je t'expliquerait plus tard pour ça
+
+3: la création de communauté est ok mais il faut que ce soit s'éparé des autre chat ok ? comme Reddit avec les " R/ "ou discord avec les serveur prend ça comme exemple stp il faut que les communauté soit des chats s'éparé est accessible
+
+4: dans application quand on appuie dessus ça mets la liste de toute les application même les appli intégré ( appli intégré = appli importé depuis le tableau admin ) une capture d'écran sera fourni en tant qu'exemple
+
+5: sur l'application Windows l'ajout de notification Windows l'utilisateur aura le chois de choisir oui ou non au premier démarrage de l'application Windows puis réglable dans les options de l'utilisateur ou options plus ou les deux
+
+6: permettre a l'admin de voit plus en détail les intégration installé genre un bouton " + " a coté de l'intégration permet de voir le fichier ou le code de celui ci voir même de le téléchargé
+
+7: compiler l'application Windows sous forme d'installateur NSIS (Home Setup 1.1.0.0.exe) avec support de l'auto-updater et conservation de l'icône actuelle ( garde la  même icone de home 1.0.0.0 sur Windows apparemment c'est l'icone de base fourni par électron je la trouve parfaite garde la stp ). [capture d'écran si nécessaire] 
+
+8: forcer l'application Windows Electron à charger directement l'URL distante du serveur de production (ex: https://home.wiiu.com ou l'instance Replit active) pour garantir que le tableau de bord admin, l'onglet Applications et la base de données soient 100 % identiques au site web
+
+
+c'est tout pour la mise a jour de Home 1.1.0.0 si tu as la moindre question ou précision de ma part dis le moi de suite !!!
+
+bonus; l'application doit être extrêmement a jour !!!
+
+note:
+intégration = application importé depuis l'admin panel
+
+appli complexe = applications web full-stack 
+" Contrairement au HTML ce genre de site est plus complexe donc il n'y a pas un petit fichier HTML il y a plutôt plusieurs dossiers avec des fichiers un peu partout qui n'est pas lisible nativement "
+
+rappel: les intégration sont des fichier web en HTML ou application web full-stack 
+
+au fait… j'ai supprimé le dossier Home-Windows car j'ai été ENCORE " warn par la modération " on m'a conseillé de ne pas stocké l'exécutable dans le projet mais de passé par un service externe ATTENTION ! SI TU AS BESOIN DE L'EXECUTABLE PREVIEN MON DESUITE !!! JE TE LE DONNERAI OU JE LE REMETRAI DANS LE PROJET TEMPORAIREMENT ou je métrais l'exécutable dans un répertoire GitHub externe 
+
+github est connecter au projet !
+et dans release j'y ai mis l'exécutable au fait
+
+si tu as besoin de précision demande moi !
+
+petite précision le nouvelle exécutable qui sera donc un setup s'appellera " Home-Windows-setup " et l'exécutable installé avec ce setup c'est ( Home Windows ) le logiciel setup permet de faire une mise a jour manuellement ou de désinstallé le logiciel ou alors d'avoir accès a la documentation du logiciel enfin bon fait comme tu pourras 
+ 

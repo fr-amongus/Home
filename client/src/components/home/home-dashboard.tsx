@@ -171,7 +171,7 @@ export function HomeDashboard() {
     try {
       const saved = JSON.parse(localStorage.getItem("home-shortcuts") || "[]");
       if (Array.isArray(saved)) {
-        const valid = saved.filter((id): id is string => typeof id === "string" && APP_CATALOG.some((app) => app.id === id));
+         const valid = saved.filter((id): id is string => typeof id === "string" && (APP_CATALOG.some((app) => app.id === id) || id.startsWith("installed:")));
         if (valid.length > 0) setShortcutIds(valid);
       }
     } catch {
@@ -442,7 +442,7 @@ export function HomeDashboard() {
                 <div className="mb-4 flex flex-col gap-2 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-3 sm:flex-row">
                   <Select value={newShortcut} onValueChange={setNewShortcut}>
                     <SelectTrigger className="sm:max-w-xs"><SelectValue placeholder="Ajouter une application" /></SelectTrigger>
-                    <SelectContent>{APP_CATALOG.filter((app) => !shortcutIds.includes(app.id)).map((app) => <SelectItem key={app.id} value={app.id}>{app.name}</SelectItem>)}</SelectContent>
+                    <SelectContent>{allApps.filter((app) => !shortcutIds.includes(app.id)).map((app) => <SelectItem key={app.id} value={app.id}>{app.name}</SelectItem>)}</SelectContent>
                   </Select>
                   <Button onClick={addShortcut} disabled={!newShortcut} className="gap-2"><Plus className="h-4 w-4" />Ajouter</Button>
                 </div>

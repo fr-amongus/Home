@@ -1,0 +1,58 @@
+{
+  "name": "home-windows",
+  "version": "1.1.0",
+  "description": "Client Windows officiel de Home",
+  "main": "main.cjs",
+  "author": "Home",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^41.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "build": {
+    "appId": "com.home.wiiu.windows",
+    "productName": "Home Windows",
+    "artifactName": "Home-Windows-setup-1.1.0.0.exe",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Home Windows",
+      "runAfterFinish": true,
+      "artifactName": "Home-Windows-setup-1.1.0.0.exe"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/riiverse/home-windows/releases/latest/download/"
+      }
+    ]
+  }
+}

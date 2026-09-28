@@ -1,7 +1,8 @@
 import { Link } from "wouter";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
-import { SearchIcon, BellIcon, Home, ChevronDown, Palette, LayoutDashboard } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { SearchIcon, BellIcon, Home, ChevronDown, Palette, LayoutDashboard, AppWindow } from "lucide-react";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
@@ -21,6 +22,10 @@ export function NavigationBar() {
   const { currentTheme } = useTheme();
   const isAdmin = user?.role === "admin";
   const [location] = useLocation();
+  const { data: installedApps = [] } = useQuery<Array<{ slug: string; name: string }>>({
+    queryKey: ["/api/apps"],
+    staleTime: 30_000,
+  });
 
   useEffect(() => {
     recordAppRoute(location);
@@ -73,6 +78,19 @@ export function NavigationBar() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+               {installedApps.length > 0 && (
+                 <>
+                   <DropdownMenuLabel className="text-xs text-gray-500 uppercase tracking-wide">Intégrations</DropdownMenuLabel>
+                   {installedApps.map((installedApp) => (
+                     <DropdownMenuItem key={installedApp.slug} asChild>
+                       <Link href={`/apps/${installedApp.slug}`} className="flex items-center gap-2">
+                         <AppWindow className="h-3.5 w-3.5 text-primary" />{installedApp.name}
+                       </Link>
+                     </DropdownMenuItem>
+                   ))}
+                   <DropdownMenuSeparator />
+                 </>
+               )}
               <DropdownMenuLabel className="text-xs text-gray-500 uppercase tracking-wide">Outils</DropdownMenuLabel>
               <DropdownMenuItem asChild>
                 <Link href="/home-mail" className="flex items-center">

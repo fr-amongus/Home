@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type InputHTMLAttributes } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AppWindow, CheckCircle2, FolderUp, ImagePlus, Pencil, RefreshCw, Trash2, X } from "lucide-react";
+import { AppWindow, CheckCircle2, Eye, FolderUp, ImagePlus, Pencil, RefreshCw, Trash2, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,10 @@ type AdminApp = {
 };
 
 type AppFile = File & { webkitRelativePath?: string };
+type AppDetails = {
+  entryPath: string;
+  files: Array<{ path: string; contentType: string; size: number; previewable: boolean }>;
+};
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -36,6 +40,16 @@ export function AdminAppsManager() {
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState<AppFile[]>([]);
   const [icon, setIcon] = useState<File | null>(null);
+  const [inspecting, setInspecting] = useState<string | null>(null);
+  const detailsQuery = useQuery<AppDetails>({
+    queryKey: ["/api/admin/apps/files", inspecting],
+    queryFn: async () => {
+      const response = await fetch(`/api/admin/apps/${encodeURIComponent(inspecting!)}/files`, { credentials: "include" });
+      if (!response.ok) throw new Error("Impossible de charger les fichiers.");
+      return response.json();
+    },
+    enabled: Boolean(inspecting),
+  });
 
   const appsQuery = useQuery<AdminApp[]>({
     queryKey: ["/api/admin/apps"],
@@ -234,6 +248,14 @@ export function AdminAppsManager() {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
+                     <Button
+                       variant="ghost"
+                       size="icon"
+                       title="Voir les fichiers"
+                       onClick={() => setInspecting(inspecting === app.slug ? null : app.slug)}
+                     >
+                       <Eye className="h-4 w-4" />
+                     </Button>
                     <Button variant="ghost" size="icon" title="Modifier" onClick={() => editApp(app)}><Pencil className="h-4 w-4" /></Button>
                     <Button
                       variant="ghost"
@@ -248,6 +270,23 @@ export function AdminAppsManager() {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+                   {inspecting === app.slug && (
+                     <div className="mt-4 w-full border-t pt-3">
+                       <p className="mb-2 text-xs text-muted-foreground">Entrée : <code>{detailsQuery.data?.entryPath || app.entryPath}</code></p>
+                       {detailsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement des fichiers…</p> : detailsQuery.isError ? <p className="text-sm text-destructive">{detailsQuery.error.message}</p> : (
+                         <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-muted/40 p-2">
+                           {detailsQuery.data?.files.map((file) => (
+                             <div key={file.path} className="flex items-center gap-2 text-xs">
+                               <code className="min-w-0 flex-1 truncate">{file.path}</code>
+                               <span className="shrink-0 text-muted-foreground">{Math.ceil(file.size / 1024)} Ko</span>
+                               {file.previewable && <a className="text-primary hover:underline" href={`/api/admin/apps/${encodeURIComponent(app.slug)}/file/${file.path}`} target="_blank" rel="noreferrer">Voir</a>}
+                               <a className="text-primary hover:underline" href={`/api/admin/apps/${encodeURIComponent(app.slug)}/file/${file.path}?download=1`}>Télécharger</a>
+                             </div>
+                           ))}
+                         </div>
+                       )}
+                     </div>
+                   )}
                 </div>
               ))}
             </div>

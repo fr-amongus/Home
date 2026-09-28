@@ -1,0 +1,61 @@
+import { useQuery } from "@tanstack/react-query";
+import { CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
+import { NavigationBar } from "@/components/layout/navigation-bar";
+import { Footer } from "@/components/layout/footer";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+type VersionInfo = {
+  product: string;
+  version: string;
+  releaseNotes: string;
+  updateManifestUrl: string;
+};
+
+export default function UpdatesPage() {
+  const versionQuery = useQuery<VersionInfo>({
+    queryKey: ["/api/version"],
+    queryFn: async () => {
+      const response = await fetch("/api/version", { cache: "no-store" });
+      if (!response.ok) throw new Error("Vérification indisponible.");
+      return response.json();
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <NavigationBar />
+      <main className="container mx-auto max-w-3xl px-4 py-12">
+        <Card className="overflow-hidden">
+          <CardHeader className="bg-primary/5">
+            <CardTitle className="flex items-center gap-3 text-2xl">
+              <ShieldCheck className="h-7 w-7 text-primary" /> Vérification des mises à jour
+            </CardTitle>
+            <p className="text-muted-foreground">Home vérifie la version publiée avant de charger les nouveautés.</p>
+          </CardHeader>
+          <CardContent className="space-y-5 py-8">
+            {versionQuery.isLoading ? (
+              <div className="flex items-center gap-3 text-muted-foreground"><RefreshCw className="h-5 w-5 animate-spin" /> Vérification en cours…</div>
+            ) : versionQuery.isError ? (
+              <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-destructive">{versionQuery.error.message}</div>
+            ) : versionQuery.data ? (
+              <>
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                  <div><p className="font-semibold">Home est à jour</p><p className="text-sm text-muted-foreground">Version publiée : {versionQuery.data.version}</p></div>
+                </div>
+                <p className="text-sm text-muted-foreground">{versionQuery.data.releaseNotes}</p>
+              </>
+            ) : null}
+            <Button variant="outline" className="gap-2" onClick={() => versionQuery.refetch()} disabled={versionQuery.isFetching}>
+              <RefreshCw className={`h-4 w-4 ${versionQuery.isFetching ? "animate-spin" : ""}`} /> Vérifier à nouveau
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+      <Footer />
+    </div>
+  );
+}

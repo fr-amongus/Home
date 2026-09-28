@@ -26,6 +26,7 @@ export default function RiiversePage() {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('all');
   const [isCreatingPost, setIsCreatingPost] = useState(false);
   const [showCreateCommunity, setShowCreateCommunity] = useState(false);
+  const [activeCommunity, setActiveCommunity] = useState<string | null>(null);
   const postCreationRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const [, setLocation] = useLocation();
@@ -70,7 +71,15 @@ export default function RiiversePage() {
             {currentTab === 'features' ? (
               <RiiverseFeatures />
             ) : (
-              <PostsFeed currentTab={currentTab} />
+               <>
+               {activeCommunity && (
+                 <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+                   <div><p className="text-xs font-semibold uppercase tracking-wide text-red-600">Salon communautaire</p><p className="font-bold text-gray-800">r/{activeCommunity}</p></div>
+                   <Button size="sm" variant="outline" onClick={() => setActiveCommunity(null)}>Voir Riiverse</Button>
+                 </div>
+               )}
+               <PostsFeed currentTab={currentTab} community={activeCommunity} />
+               </>
             )}
           </div>
 
@@ -101,7 +110,7 @@ export default function RiiversePage() {
               ) : (
                 <div className="space-y-2">
                   {communities.map((c) => (
-                    <div key={c.id} className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 cursor-pointer">
+                    <button key={c.id} type="button" onClick={() => setActiveCommunity(c.name)} className={`flex w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-gray-50 ${activeCommunity === c.name ? "bg-red-50 ring-1 ring-red-200" : ""}`}>
                       {c.imageUrl ? (
                         <img src={c.imageUrl} alt={c.name} className="w-8 h-8 rounded-full object-cover shrink-0" />
                       ) : (
@@ -115,7 +124,7 @@ export default function RiiversePage() {
                           <p className="text-xs text-gray-400 truncate">{c.description}</p>
                         )}
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}

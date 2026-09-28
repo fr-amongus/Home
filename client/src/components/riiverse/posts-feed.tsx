@@ -8,13 +8,16 @@ type NavigationTab = 'all' | 'following' | 'popular' | 'game-specific' | 'offici
 
 interface PostsFeedProps {
   currentTab: NavigationTab;
+  community?: string | null;
 }
 
-export function PostsFeed({ currentTab }: PostsFeedProps) {
+export function PostsFeed({ currentTab, community }: PostsFeedProps) {
   const { data: posts, isLoading, error } = useQuery<Post[]>({
-    queryKey: ["/api/posts", currentTab],
+    queryKey: ["/api/posts", currentTab, community || "all"],
     queryFn: async () => {
-      const res = await fetch(`/api/posts?tab=${currentTab}`, { credentials: "include" });
+      const params = new URLSearchParams({ tab: currentTab });
+      if (community) params.set("community", community);
+      const res = await fetch(`/api/posts?${params.toString()}`, { credentials: "include" });
       if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
       return res.json();
     },
@@ -58,7 +61,7 @@ export function PostsFeed({ currentTab }: PostsFeedProps) {
       <div className="text-center p-12 bg-gray-50 rounded-lg">
         <div className="text-5xl mb-4">📝</div>
         <p className="text-gray-700 font-medium mb-1">Aucune publication pour l'instant</p>
-        <p className="text-gray-400 text-sm">Soyez le premier à publier dans cette communauté !</p>
+         <p className="text-gray-400 text-sm">{community ? `Soyez le premier à publier dans r/${community} !` : "Soyez le premier à publier dans cette communauté !"}</p>
       </div>
     );
   }

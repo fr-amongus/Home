@@ -48,6 +48,7 @@ export function Footer() {
               <li><Link href="/riiverse" className="text-gray-300 hover:text-white transition-colors">Riiverse</Link></li>
               <li><Link href="/tvii" className="text-gray-300 hover:text-white transition-colors">TVii+</Link></li>
               <li><Link href="/settings" className="text-gray-300 hover:text-white transition-colors">{t("nav.settings", "Paramètres")}</Link></li>
+              <li><Link href="/updates" className="text-gray-300 hover:text-white transition-colors">Mises à jour</Link></li>
               <li><Link href="/discord" className="text-gray-300 hover:text-white transition-colors">Discord</Link></li>
             </ul>
           </div>
@@ -167,7 +168,7 @@ export function Footer() {
         </div>
         
         <div className="mt-8 pt-4 border-t border-gray-700 text-center text-gray-400">
-          <p>&copy; {new Date().getFullYear()} home.wiiu.com | {t("footer.copyright", "Un concept inspiré de Nintendo. Non affilié à Nintendo.")}</p>
+          <p>&copy; {new Date().getFullYear()} home.wiiu.com | Home 1.1.0.0 | {t("footer.copyright", "Un concept inspiré de Nintendo. Non affilié à Nintendo.")}</p>
         </div>
       </div>
     </footer>

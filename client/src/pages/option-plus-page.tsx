@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
-import { Settings, Wifi, Volume2, Gamepad2, Monitor, Shield, Download, RefreshCw, Activity, Users, Mail, Tv, Radio, Globe, Smartphone, Battery, Signal } from "lucide-react";
+import { Settings, Wifi, Volume2, Gamepad2, Monitor, Shield, Download, RefreshCw, Activity, Users, Mail, Tv, Radio, Globe, Smartphone, Battery, Signal, AppWindow, ExternalLink } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 interface AppStatus {
@@ -70,6 +71,10 @@ const homeApps: AppStatus[] = [
 export default function OptionPlusPage() {
   const { user } = useAuth();
   const [currentSection, setCurrentSection] = useState<'dashboard' | 'apps' | 'system' | 'network' | 'gamepad'>('dashboard');
+  const { data: installedApps = [] } = useQuery<Array<{ slug: string; name: string; description: string | null; iconUrl: string | null; version: number }>>({
+    queryKey: ["/api/apps"],
+    staleTime: 30_000,
+  });
   
   // États des paramètres système
   const [systemSettings, setSystemSettings] = useState({
@@ -311,6 +316,24 @@ export default function OptionPlusPage() {
                         </div>
                       );
                     })}
+                     {installedApps.length > 0 && (
+                       <div className="space-y-3 border-t pt-5">
+                         <div>
+                           <h3 className="text-lg font-semibold">Intégrations administrées</h3>
+                           <p className="text-sm text-gray-600">Applications HTML et web compilées ajoutées depuis le tableau de bord.</p>
+                         </div>
+                         {installedApps.map((app) => (
+                           <div key={app.slug} className="flex items-center gap-3 rounded-lg border p-4">
+                             {app.iconUrl ? <img src={app.iconUrl} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <AppWindow className="h-9 w-9 text-primary" />}
+                             <div className="min-w-0 flex-1">
+                               <p className="font-medium">{app.name}</p>
+                               <p className="truncate text-sm text-gray-600">{app.description || "Application intégrée"} · Version {app.version}</p>
+                             </div>
+                             <a href={`/apps/${app.slug}`}><Button size="sm" variant="outline" className="gap-2"><ExternalLink className="h-4 w-4" /> Ouvrir</Button></a>
+                           </div>
+                         ))}
+                       </div>
+                     )}
                   </div>
                 </CardContent>
               </Card>

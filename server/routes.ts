@@ -75,6 +75,49 @@ function contentTypeForPath(filePath: string): string {
   return types[extension || ""] || "application/octet-stream";
 }
 
+const HOME_VERSION = process.env.HOME_VERSION || "1.1.0.0";
+const APP_ENTRY_CANDIDATES = [
+  "index.html",
+  "dist/index.html",
+  "build/index.html",
+  "client/dist/index.html",
+  "client/build/index.html",
+];
+
+function installedAppUpdateManifest() {
+  return {
+    product: "Home Windows",
+    version: process.env.HOME_WINDOWS_VERSION || HOME_VERSION,
+    downloadUrl: process.env.HOME_WINDOWS_DOWNLOAD_URL || null,
+    sha256: process.env.HOME_WINDOWS_SHA256 || null,
+    releaseNotes: process.env.HOME_WINDOWS_RELEASE_NOTES || "Mise à jour de Home Windows.",
+    releaseDate: process.env.HOME_WINDOWS_RELEASE_DATE || new Date().toISOString(),
+    mandatory: process.env.HOME_WINDOWS_MANDATORY === "true",
+  };
+}
+
+function normalizeUploadedAppFiles(files: Express.Multer.File[]) {
+  const safeFiles = files.map((file) => ({
+    file,
+    path: safeAppPath(file.originalname),
+  }));
+  if (safeFiles.some((item) => !item.path)) return safeFiles;
+
+  const paths = safeFiles.map((item) => item.path as string);
+  if (APP_ENTRY_CANDIDATES.some((candidate) => paths.includes(candidate))) return safeFiles;
+
+  // Browsers add the selected folder name to webkitRelativePath. Remove only
+  // one shared top-level folder so a compiled export can be opened reliably.
+  const firstSegments = paths.map((path) => path.split("/")[0]);
+  if (firstSegments.length > 0 && firstSegments.every((segment) => segment === firstSegments[0])) {
+    return safeFiles.map((item) => ({
+      ...item,
+      path: (item.path as string).split("/").slice(1).join("/") || null,
+    }));
+  }
+  return safeFiles;
+}
+
 function publicInstalledApp(app: any) {
   return {
     id: app.id,
@@ -96,6 +139,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // API routes
   const apiPrefix = "/api";
+
+  // Public product version used by the web update screen and the Windows
+  // client. Keep this response cache-free so a newly published release is
+  // visible immediately.
+  app.get(`${apiPrefix}/version`, (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      product: "Home",
+      version: HOME_VERSION,
+      platform: "web",
+      releaseNotes: "Home 1.1.0.0 : applications intégrées, communautés séparées et vérification des mises à jour.",
+      updateManifestUrl: "/desktop/update.json",
+    });
+  });
+
+  app.get("/desktop/update.json", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(installedAppUpdateManifest());
+  });
 
   // User routes
   app.get(`${apiPrefix}/users/:id`, async (req, res) => {
@@ -234,10 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "Sélectionnez le dossier de l'application à importer." });
     }
 
-    const safeFiles = files.map((file) => ({
-      file,
-      path: safeAppPath(file.originalname),
-    }));
+    const safeFiles = normalizeUploadedAppFiles(files);
     if (safeFiles.some((item) => !item.path)) {
       return res.status(400).json({ error: "Le dossier contient un chemin de fichier invalide." });
     }
@@ -249,14 +308,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     let entryPath = current?.entryPath || "";
     if (files.length > 0) {
       const availablePaths = new Set(paths);
-      const entryCandidates = [
-        "index.html",
-        "dist/index.html",
-        "build/index.html",
-        "client/dist/index.html",
-        "client/build/index.html",
-      ];
-      entryPath = entryCandidates.find((candidate) => availablePaths.has(candidate)) || "";
+      entryPath = APP_ENTRY_CANDIDATES.find((candidate) => availablePaths.has(candidate)) || "";
       if (!entryPath) {
         return res.status(400).json({
           error: "Le dossier doit contenir un index.html à la racine ou dans dist/build (y compris client/dist ou client/build).",
@@ -347,6 +399,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Installed app delete error:", error);
       res.status(500).json({ error: "Impossible de supprimer l'application." });
     }
+  });
+
+  // Administrators can inspect the immutable manifest of an installed app
+  // without exposing the storage provider or requiring server execution.
+  app.get(`${apiPrefix}/admin/apps/:slug/files`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    const slug = toAppSlug(req.params.slug || "");
+    const installedApp = await storage.getInstalledAppBySlug(slug);
+    if (!installedApp) return res.status(404).json({ error: "Application introuvable" });
+    res.json({
+      app: publicInstalledApp(installedApp),
+      entryPath: installedApp.entryPath,
+      files: (installedApp.fileManifest as InstalledAppFile[]).map((file) => ({
+        path: file.path,
+        contentType: file.contentType,
+        size: file.size,
+        previewable: /^text\/|application\/(json|javascript)/.test(file.contentType),
+      })),
+    });
+  });
+
+  app.get(`${apiPrefix}/admin/apps/:slug/file/*`, async (req: any, res: any) => {
+    if (!requireAdmin(req, res)) return;
+    const slug = toAppSlug(req.params.slug || "");
+    const installedApp = await storage.getInstalledAppBySlug(slug);
+    if (!installedApp) return res.status(404).send("Application introuvable");
+    const path = safeAppPath(decodeURIComponent(req.params[0] || ""));
+    const file = path
+      ? (installedApp.fileManifest as InstalledAppFile[]).find((item) => item.path === path)
+      : undefined;
+    if (!file) return res.status(404).send("Fichier introuvable");
+    const download = String(req.query.download || "") === "1";
+    if (download) {
+      res.setHeader("Content-Disposition", `attachment; filename="${file.path.split("/").pop()}"`);
+    }
+    return serveInstalledAppFile(file, installedApp, req, res);
   });
 
   async function serveInstalledApp(req: any, res: any) {
@@ -557,8 +645,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get(`${apiPrefix}/posts`, async (req, res) => {
     try {
       const tab = req.query.tab as string || 'all';
+      const community = typeof req.query.community === "string" ? req.query.community.trim() : "";
       const userId = (req.user as any)?.id as number | undefined;
-      const posts = await storage.getPosts(tab, userId);
+      const posts = await storage.getPosts(tab, userId, community || undefined);
       res.json(posts);
     } catch (error) {
       console.error("Error fetching posts:", error);
@@ -729,6 +818,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching continue watching:", error);
       res.status(500).json({ error: "Failed to fetch continue watching data" });
+    }
+  });
+
+  type ManagedTrailer = {
+    id: string;
+    youtubeId: string;
+    title: string;
+    publisher: string;
+    platform: string;
+    year: string;
+    duration: string;
+    tag?: string;
+    source?: "manual" | "automatic";
+  };
+
+  function readManagedTrailers(value: string | null): ManagedTrailer[] {
+    if (!value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  app.get(`${apiPrefix}/tvii/trailers`, async (_req, res) => {
+    try {
+      res.json(readManagedTrailers(await storage.getSiteSetting("tvii_trailers")));
+    } catch (error) {
+      console.error("TVii trailer catalog error:", error);
+      res.status(500).json({ error: "Impossible de charger les trailers" });
+    }
+  });
+
+  app.post(`${apiPrefix}/admin/tvii/trailers`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    const { title, youtubeId, publisher, platform, year, duration, tag } = req.body || {};
+    const videoId = String(youtubeId || "").match(/[A-Za-z0-9_-]{6,20}/)?.[0];
+    if (!title || !videoId || !publisher || !platform || !year || !duration) {
+      return res.status(400).json({ error: "Titre, ID YouTube, éditeur, plateforme, année et durée sont requis." });
+    }
+    const trailer: ManagedTrailer = {
+      id: `manual-${randomUUID()}`,
+      youtubeId: videoId,
+      title: String(title).trim().slice(0, 160),
+      publisher: String(publisher).trim().slice(0, 100),
+      platform: String(platform).trim().slice(0, 100),
+      year: String(year).trim().slice(0, 20),
+      duration: String(duration).trim().slice(0, 20),
+      tag: typeof tag === "string" && tag.trim() ? tag.trim().slice(0, 40) : undefined,
+      source: "manual",
+    };
+    const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
+    current.unshift(trailer);
+    await storage.setSiteSetting("tvii_trailers", JSON.stringify(current.slice(0, 200)));
+    await storage.logAdminAction(req.user.id, "trailer.create", "tvii_trailer", trailer.id, JSON.stringify({ title: trailer.title }));
+    res.status(201).json(trailer);
+  });
+
+  app.delete(`${apiPrefix}/admin/tvii/trailers/:id`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
+    const next = current.filter((trailer) => trailer.id !== req.params.id);
+    if (next.length === current.length) return res.status(404).json({ error: "Trailer introuvable" });
+    await storage.setSiteSetting("tvii_trailers", JSON.stringify(next));
+    await storage.logAdminAction(req.user.id, "trailer.delete", "tvii_trailer", req.params.id);
+    res.status(204).send();
+  });
+
+  app.post(`${apiPrefix}/admin/tvii/trailers/refresh`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    const feedUrl = process.env.NINTENDO_TRAILERS_RSS_URL
+      || "https://www.youtube.com/feeds/videos.xml?channel_id=UCGIY_O-8vW4rfX98KlMkvRg";
+    try {
+      const response = await fetch(feedUrl, { headers: { Accept: "application/xml,text/xml" } });
+      if (!response.ok) throw new Error(`Flux HTTP ${response.status}`);
+      const xml = await response.text();
+      const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((match) => match[1]);
+      const imported = entries.map((entry): ManagedTrailer | null => {
+        const videoId = entry.match(/<yt:videoId>([^<]+)</)?.[1];
+        const title = entry.match(/<title>([^<]+)</)?.[1];
+        if (!videoId || !title) return null;
+        return {
+          id: `automatic-${videoId}`,
+          youtubeId: videoId,
+          title: title.trim(),
+          publisher: "Nintendo",
+          platform: "Nintendo",
+          year: String(new Date().getFullYear()),
+          duration: "—",
+          tag: "Nintendo",
+          source: "automatic",
+        };
+      }).filter((item): item is ManagedTrailer => Boolean(item));
+      const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
+      const byVideo = new Map([...current, ...imported].map((trailer) => [trailer.youtubeId, trailer]));
+      const next = [...byVideo.values()].slice(0, 200);
+      await storage.setSiteSetting("tvii_trailers", JSON.stringify(next));
+      res.json({ imported: imported.length, trailers: next });
+    } catch (error: any) {
+      console.error("TVii trailer refresh error:", error);
+      res.status(502).json({ error: "Le flux Nintendo n'est pas disponible pour le moment." });
     }
   });
 

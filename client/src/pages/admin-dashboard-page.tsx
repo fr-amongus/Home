@@ -21,11 +21,13 @@ import {
   Trash2,
   UserCheck,
   Users,
+  Video,
 } from "lucide-react";
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { CommunityCreateDialog } from "@/components/riiverse/community-create-dialog";
 import { AdminAppsManager } from "@/components/admin/admin-apps-manager";
+import { AdminTrailersManager } from "@/components/admin/admin-trailers-manager";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -302,6 +304,7 @@ export default function AdminDashboardPage() {
             <TabsTrigger value="users" className="gap-2"><Users className="w-4 h-4" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="communities" className="gap-2"><FolderOpen className="w-4 h-4" />Communautés</TabsTrigger>
             <TabsTrigger value="apps" className="gap-2"><AppWindow className="w-4 h-4" />Applications</TabsTrigger>
+            <TabsTrigger value="trailers" className="gap-2"><Video className="w-4 h-4" />Trailers</TabsTrigger>
             <TabsTrigger value="warnings" className="gap-2"><AlertTriangle className="w-4 h-4" />Modération</TabsTrigger>
             <TabsTrigger value="history" className="gap-2"><History className="w-4 h-4" />Historique</TabsTrigger>
           </TabsList>
@@ -521,6 +524,10 @@ export default function AdminDashboardPage() {
 
           <TabsContent value="apps">
             <AdminAppsManager />
+          </TabsContent>
+
+          <TabsContent value="trailers">
+            <AdminTrailersManager />
           </TabsContent>
 
           <TabsContent value="warnings">

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -436,6 +437,7 @@ function VideoModal({ trailer, onClose }: VideoModalProps) {
 export function GamingTrailers() {
   const [activeTrailer, setActiveTrailer] = useState<Trailer | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  const { data: managedTrailers = [] } = useQuery<Trailer[]>({ queryKey: ["/api/tvii/trailers"], staleTime: 5 * 60_000 });
 
   const filters = [
     { id: "all", label: "Tous" },
@@ -444,7 +446,15 @@ export function GamingTrailers() {
     { id: "PlayStation", label: "🎮 PlayStation" },
   ];
 
-  const filtered = filter === "all" ? TRAILERS : TRAILERS.filter(t => t.tag === filter);
+  const trailers = useMemo(() => {
+    const seen = new Set<string>();
+    return [...managedTrailers, ...TRAILERS].filter((trailer) => {
+      if (seen.has(trailer.youtubeId)) return false;
+      seen.add(trailer.youtubeId);
+      return true;
+    });
+  }, [managedTrailers]);
+  const filtered = filter === "all" ? trailers : trailers.filter(t => t.tag === filter);
 
   return (
     <div className="mb-8">

@@ -32,7 +32,7 @@ export interface IStorage {
   banUser(userId: number): Promise<void>;
   
   // Posts
-  getPosts(tab?: string, userId?: number): Promise<Post[]>;
+  getPosts(tab?: string, userId?: number, community?: string): Promise<Post[]>;
   getPostById(id: number): Promise<Post | undefined>;
   createPost(postData: any): Promise<Post>;
   
@@ -148,7 +148,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Posts methods
-  async getPosts(tab: string = 'all', userId?: number): Promise<Post[]> {
+  async getPosts(tab: string = 'all', userId?: number, community?: string): Promise<Post[]> {
+    if (community) {
+      return await db.select().from(posts)
+        .where(eq(posts.community, community))
+        .orderBy(desc(posts.createdAt));
+    }
     if (tab === 'popular') {
       return await db.select().from(posts).orderBy(desc(posts.likes));
     }
@@ -452,7 +457,7 @@ export class DatabaseStorage implements IStorage {
         warningCount: users.warningCount,
         isBanned: users.isBanned,
         createdAt: users.createdAt,
-      }).from(users).orderBy(desc(users.createdAt)).limit(100),
+      }).from(users).orderBy(desc(users.createdAt)),
       db.select().from(communities).orderBy(desc(communities.createdAt)).limit(50),
       db.select({
         id: warnings.id,
