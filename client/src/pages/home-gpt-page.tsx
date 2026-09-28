@@ -74,6 +74,12 @@ export default function HomeGPTPage() {
       const history = updatedMessages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
       const res = await apiRequest("POST", "/api/home-gpt", { message: text.trim(), history });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Home-GPT n'a pas pu répondre.");
+      }
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("Home-GPT a renvoyé une réponse vide.");
+      }
 
       const assistantMsg: Message = {
         role: "assistant",
@@ -82,7 +88,7 @@ export default function HomeGPTPage() {
       };
       setMessages(prev => [...prev, assistantMsg]);
     } catch (err: any) {
-      toast({ title: "Erreur", description: "Home-GPT n'a pas pu répondre. Réessayez.", variant: "destructive" });
+      toast({ title: "Erreur Home-GPT", description: err?.message || "Réessayez dans un instant.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

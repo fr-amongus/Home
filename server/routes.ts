@@ -895,7 +895,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = await fetch(feedUrl, { headers: { Accept: "application/xml,text/xml" } });
       if (!response.ok) throw new Error(`Flux HTTP ${response.status}`);
       const xml = await response.text();
-      const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((match) => match[1]);
+      const entries = Array.from(xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)).map((match) => match[1]);
       const imported = entries.map((entry): ManagedTrailer | null => {
         const videoId = entry.match(/<yt:videoId>([^<]+)</)?.[1];
         const title = entry.match(/<title>([^<]+)</)?.[1];
@@ -914,7 +914,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }).filter((item): item is ManagedTrailer => Boolean(item));
       const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
       const byVideo = new Map([...current, ...imported].map((trailer) => [trailer.youtubeId, trailer]));
-      const next = [...byVideo.values()].slice(0, 200);
+      const next = Array.from(byVideo.values()).slice(0, 200);
       await storage.setSiteSetting("tvii_trailers", JSON.stringify(next));
       res.json({ imported: imported.length, trailers: next });
     } catch (error: any) {
