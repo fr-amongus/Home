@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
-import { ChevronLeft, Users, Tv, Home, Eye, EyeOff } from "lucide-react";
+import { ChevronLeft, Users, Tv, Home, Eye, EyeOff, MessageCircle } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -45,6 +45,17 @@ export default function AuthPage() {
   const { user } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  useEffect(() => {
+    const discordError = new URLSearchParams(window.location.search).get("discordError");
+    if (discordError) {
+      toast({
+        title: "Connexion Discord impossible",
+        description: discordError,
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
   
   // Rediriger si déjà connecté
   if (user) {
@@ -387,6 +398,28 @@ export default function AuthPage() {
                   </Form>
                 </TabsContent>
               </Tabs>
+
+              <div className="mt-6 space-y-3">
+                <div className="relative flex items-center">
+                  <div className="flex-grow border-t" />
+                  <span className="mx-3 shrink-0 text-xs uppercase text-gray-500">ou</span>
+                  <div className="flex-grow border-t" />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full border-[#5865F2] text-[#4752C4] hover:bg-[#5865F2] hover:text-white"
+                  onClick={() => {
+                    window.location.assign("/api/auth/discord?returnTo=/");
+                  }}
+                >
+                  <MessageCircle className="mr-2 h-4 w-4" />
+                  Continuer avec Discord
+                </Button>
+                <p className="text-center text-xs text-gray-500">
+                  Votre compte Discord sera lié à votre compte Home personnel.
+                </p>
+              </div>
             </CardContent>
             
             <CardFooter className="flex flex-col space-y-4 pt-0">

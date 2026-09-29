@@ -294,6 +294,42 @@ export type DiscordChannel = typeof discordChannels.$inferSelect;
 export type DiscordMessage = typeof discordMessages.$inferSelect;
 export type DiscordUserServer = typeof discordUserServers.$inferSelect;
 
+export type DiscordGuild = {
+  id: string;
+  name: string;
+  icon: string | null;
+  owner: boolean;
+  permissions: string;
+};
+
+// Discord OAuth accounts linked to Home accounts. OAuth tokens are encrypted
+// before being stored and are never returned to the client.
+export const discordAccounts = pgTable("discord_accounts", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  discordUserId: text("discord_user_id").notNull().unique(),
+  username: text("username").notNull(),
+  globalName: text("global_name"),
+  email: text("email"),
+  avatar: text("avatar"),
+  accessTokenEncrypted: text("access_token_encrypted").notNull(),
+  refreshTokenEncrypted: text("refresh_token_encrypted").notNull(),
+  tokenExpiresAt: timestamp("token_expires_at").notNull(),
+  guilds: json("guilds").$type<DiscordGuild[]>().notNull().default([]),
+  createdViaOAuth: boolean("created_via_oauth").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertDiscordAccountSchema = createInsertSchema(discordAccounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type DiscordAccount = typeof discordAccounts.$inferSelect;
+export type InsertDiscordAccount = Omit<DiscordAccount, "id" | "createdAt" | "updatedAt">;
+
 // Follows table (for Riiverse "Following" tab)
 export const follows = pgTable("follows", {
   id: serial("id").primaryKey(),
@@ -320,6 +356,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   watchProgress: many(watchProgress),
   discordMessages: many(discordMessages),
   discordUserServers: many(discordUserServers),
+  discordAccounts: many(discordAccounts),
   following: many(follows, { relationName: "follower" }),
   followers: many(follows, { relationName: "following" }),
 }));
@@ -389,6 +426,11 @@ export const discordMessagesRelations = relations(discordMessages, ({ one }) => 
 export const discordUserServersRelations = relations(discordUserServers, ({ one }) => ({
   user: one(users, { fields: [discordUserServers.userId], references: [users.id] }),
   server: one(discordServers, { fields: [discordUserServers.serverId], references: [discordServers.id] }),
+}));
+
+// Discord OAuth account relations
+export const discordAccountsRelations = relations(discordAccounts, ({ one }) => ({
+  user: one(users, { fields: [discordAccounts.userId], references: [users.id] }),
 }));
 
 // Home Mail messages

@@ -39,10 +39,60 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/hooks/use-toast";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+
+type DiscordGuild = {
+  id: string;
+  name: string;
+  icon: string | null;
+  owner: boolean;
+  permissions: string;
+};
+
+type DiscordAccount = {
+  discordUserId: string;
+  username: string;
+  globalName: string | null;
+  email: string | null;
+  avatar: string | null;
+  guilds: DiscordGuild[];
+  createdViaOAuth: boolean;
+};
 
 export default function SettingsPage() {
   const { user } = useAuth();
   const { t, language, setLanguage } = useLanguage();
+  const discordAccountQuery = useQuery<DiscordAccount | null>({
+    queryKey: ["/api/auth/discord/account"],
+    queryFn: async () => {
+      const response = await fetch("/api/auth/discord/account", { credentials: "include" });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Impossible de charger le compte Discord.");
+      return await response.json();
+    },
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const unlinkDiscordMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/auth/discord/unlink");
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(["/api/auth/discord/account"], null);
+      toast({
+        title: "Compte Discord dissocié",
+        description: "Vous pourrez le relier à nouveau à tout moment.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Dissociation impossible",
+        description: "Réessayez dans quelques instants.",
+        variant: "destructive",
+      });
+    },
+  });
   
   // États pour les paramètres
   const [riiverseEnabled, setRiiverseEnabled] = useState(true);
@@ -350,6 +400,86 @@ export default function SettingsPage() {
                       Paramètres Discord
                     </Button>
                   </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-lg font-medium">Compte Discord</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Liez votre propre compte Discord. Vos serveurs accessibles sont récupérés depuis Discord.
+                    </p>
+                  </div>
+                  {discordAccountQuery.isLoading && (
+                    <p className="text-sm text-muted-foreground">Chargement du compte Discord…</p>
+                  )}
+                  {discordAccountQuery.isError && (
+                    <p className="text-sm text-red-600">Le compte Discord n'a pas pu être chargé.</p>
+                  )}
+                  {discordAccountQuery.data && (
+                    <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <div>
+                          <p className="font-semibold">
+                            {discordAccountQuery.data.globalName || discordAccountQuery.data.username}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            @{discordAccountQuery.data.username}
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => unlinkDiscordMutation.mutate()}
+                          disabled={unlinkDiscordMutation.isPending}
+                        >
+                          {unlinkDiscordMutation.isPending ? "Dissociation…" : "Dissocier"}
+                        </Button>
+                      </div>
+                      {discordAccountQuery.data.guilds.length > 0 && (
+                        <div>
+                          <p className="mb-2 text-sm font-medium">Serveurs accessibles</p>
+                          <div className="flex flex-wrap gap-2">
+                            {discordAccountQuery.data.guilds.map((guild) => {
+                              const isDiscordAdmin = (() => {
+                                try {
+                                  return (BigInt(guild.permissions) & BigInt(8)) === BigInt(8);
+                                } catch {
+                                  return false;
+                                }
+                              })();
+                              return (
+                                <span
+                                  key={guild.id}
+                                  className="rounded-full bg-indigo-100 px-3 py-1 text-xs text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
+                                >
+                                  {guild.name}{isDiscordAdmin ? " · admin" : ""}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {!discordAccountQuery.data && !discordAccountQuery.isLoading && (
+                    <Button
+                      variant="outline"
+                      className="border-[#5865F2] text-[#4752C4]"
+                      onClick={() => window.location.assign("/api/auth/discord?returnTo=/settings")}
+                    >
+                      Relier mon compte Discord
+                    </Button>
+                  )}
+                  {discordAccountQuery.data && (
+                    <Button
+                      variant="outline"
+                      onClick={() => window.location.assign("/api/auth/discord?returnTo=/settings")}
+                    >
+                      Reconnecter / actualiser Discord
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

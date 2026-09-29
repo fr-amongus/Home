@@ -15,6 +15,7 @@ import {
   adminActions,
   installedApps, InstalledApp, InstalledAppFile,
   siteSettings,
+  discordAccounts, DiscordAccount, InsertDiscordAccount,
   insertUserSchema, insertPostSchema, insertCommentSchema, 
   insertWarningSchema, insertActivitySchema
 } from "@shared/schema";
@@ -28,6 +29,10 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(userData: InsertUser): Promise<User>;
+  getDiscordAccountByUserId(userId: number): Promise<DiscordAccount | undefined>;
+  getDiscordAccountByDiscordUserId(discordUserId: string): Promise<DiscordAccount | undefined>;
+  saveDiscordAccount(accountData: InsertDiscordAccount): Promise<DiscordAccount>;
+  deleteDiscordAccountByUserId(userId: number): Promise<void>;
   updateUserWarningCount(userId: number, warningCount: number): Promise<void>;
   banUser(userId: number): Promise<void>;
   
@@ -133,6 +138,47 @@ export class DatabaseStorage implements IStorage {
     const validatedData = insertUserSchema.parse(userData);
     const result = await db.insert(users).values(validatedData).returning();
     return result[0];
+  }
+
+  async getDiscordAccountByUserId(userId: number): Promise<DiscordAccount | undefined> {
+    const result = await db.select().from(discordAccounts).where(eq(discordAccounts.userId, userId)).limit(1);
+    return result[0];
+  }
+
+  async getDiscordAccountByDiscordUserId(discordUserId: string): Promise<DiscordAccount | undefined> {
+    const result = await db.select().from(discordAccounts)
+      .where(eq(discordAccounts.discordUserId, discordUserId))
+      .limit(1);
+    return result[0];
+  }
+
+  async saveDiscordAccount(accountData: InsertDiscordAccount): Promise<DiscordAccount> {
+    const existing = await this.getDiscordAccountByDiscordUserId(accountData.discordUserId);
+    if (existing) {
+      const result = await db.update(discordAccounts)
+        .set({
+          userId: accountData.userId,
+          username: accountData.username,
+          globalName: accountData.globalName,
+          email: accountData.email,
+          avatar: accountData.avatar,
+          accessTokenEncrypted: accountData.accessTokenEncrypted,
+          refreshTokenEncrypted: accountData.refreshTokenEncrypted,
+          tokenExpiresAt: accountData.tokenExpiresAt,
+          guilds: accountData.guilds,
+          updatedAt: new Date(),
+        })
+        .where(eq(discordAccounts.id, existing.id))
+        .returning();
+      return result[0];
+    }
+
+    const result = await db.insert(discordAccounts).values(accountData).returning();
+    return result[0];
+  }
+
+  async deleteDiscordAccountByUserId(userId: number): Promise<void> {
+    await db.delete(discordAccounts).where(eq(discordAccounts.userId, userId));
   }
 
   async updateUserWarningCount(userId: number, warningCount: number): Promise<void> {
