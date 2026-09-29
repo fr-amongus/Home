@@ -3,10 +3,29 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { useAuth } from "@/hooks/use-auth";
-import { MessageCircle, Video, Users, Download, Gamepad2 } from "lucide-react";
+import { MessageCircle, Video, Users, Download, Gamepad2, ShieldCheck } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+
+type DiscordIdentity = {
+  id: string;
+  username: string;
+  globalName: string | null;
+  avatar: string | null;
+};
 
 export default function DiscordPage() {
   const { user } = useAuth();
+  const discordIdentityQuery = useQuery<DiscordIdentity, Error>({
+    queryKey: ["/api/discord/identity"],
+    queryFn: async () => {
+      const response = await fetch("/api/discord/identity", { credentials: "include" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Discord identity lookup failed");
+      return body;
+    },
+    enabled: user?.role === "admin",
+    retry: false,
+  });
 
   // Liste des fonctionnalités spécifiques à la version Wii U de Discord
   const features = [
@@ -124,6 +143,47 @@ export default function DiscordPage() {
           </div>
         </div>
       </div>
+
+      {user?.role === "admin" && (
+        <div className="container mx-auto px-4 py-12">
+          <Card className="border-indigo-200 dark:border-indigo-900">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="h-7 w-7 text-indigo-600" />
+                <div>
+                  <CardTitle>Identité Discord connectée</CardTitle>
+                  <CardDescription>
+                    Vérification réservée aux administrateurs via la connexion sécurisée du projet.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {discordIdentityQuery.isLoading && (
+                <p className="text-sm text-gray-500">Vérification en cours…</p>
+              )}
+              {discordIdentityQuery.isError && (
+                <p className="text-sm text-red-600">
+                  {discordIdentityQuery.error.message}
+                </p>
+              )}
+              {discordIdentityQuery.data && (
+                <div className="space-y-1 text-sm">
+                  <p className="font-semibold">
+                    {discordIdentityQuery.data.globalName || discordIdentityQuery.data.username}
+                  </p>
+                  <p className="text-gray-600 dark:text-gray-300">
+                    @{discordIdentityQuery.data.username}
+                  </p>
+                  <p className="font-mono text-xs text-gray-500">
+                    ID : {discordIdentityQuery.data.id}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
       
       {/* Section Compatibilité */}
       <div className="container mx-auto px-4 py-12">

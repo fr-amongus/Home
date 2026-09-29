@@ -1,2 +1,3 @@
 - [Modèle Groq Home GPT](groq-model-configuration.md) — garder le modèle configurable car les identifiants du fournisseur peuvent être retirés.
 - [Applications importées](installed-apps-security.md) — publier les sorties web compilées dans un sandbox plutôt que lancer un serveur tiers dans l’application principale.
+- [Connexion Discord du projet](discord-connector.md) — l’intégration fournit l’identité Discord liée à l’environnement, pas un OAuth distinct pour chaque visiteur.

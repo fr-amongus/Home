@@ -12,6 +12,7 @@ import { Client as ObjectStorageClient } from "@replit/object-storage";
 import { randomUUID } from "crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import type { InstalledAppFile } from "@shared/schema";
+import { getConnectedDiscordIdentity } from "./discord";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 const appUpload = multer({
@@ -157,6 +158,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/desktop/update.json", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json(installedAppUpdateManifest());
+  });
+
+  app.get(`${apiPrefix}/discord/identity`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+
+    try {
+      res.json(await getConnectedDiscordIdentity());
+    } catch (error) {
+      console.error("Discord identity lookup error:", error);
+      res.status(502).json({ error: "Impossible de vérifier l'identité Discord connectée." });
+    }
   });
 
   // User routes
