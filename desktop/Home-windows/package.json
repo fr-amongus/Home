@@ -8,6 +8,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "build": "electron-builder --win nsis",
     "dist": "electron-builder --win nsis"
   },
   "devDependencies": {
