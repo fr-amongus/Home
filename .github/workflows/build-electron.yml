@@ -4,9 +4,6 @@ on:
   push:
     tags:
       - "v*"
-  release:
-    types:
-      - created
 
 permissions:
   contents: write
@@ -31,7 +28,7 @@ jobs:
           cache-dependency-path: desktop/Home-windows/package-lock.json
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build Windows installer
         run: npm run build
@@ -39,7 +36,7 @@ jobs:
       - name: Upload installer to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
+          tag_name: ${{ github.ref_name }}
           files: desktop/Home-windows/release/*.exe
           fail_on_unmatched_files: true
-          generate_release_notes: ${{ github.event_name == 'push' }}
+          generate_release_notes: true
