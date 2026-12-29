@@ -10,11 +10,11 @@ export const WEB_RELEASES: WebRelease[] = [
   {
     version: "1.1.7.0",
     date: "2026-12-30",
-    notes: "Préparation de l’hébergement Web et amélioration de Home News.",
+    notes: "Home Web est disponible sur Render et Home News propose la sauvegarde et le partage.",
     changes: [
       "Les articles Home News peuvent être sauvegardés sur l’appareil et partagés.",
       "Le bandeau de développement Replit a été retiré.",
-      "Une configuration d’hébergement Render est disponible.",
+      "Home Web est hébergé sur Render.",
     ],
   },
   {

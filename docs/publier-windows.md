@@ -27,7 +27,7 @@ Si le tag a déjà été créé localement après un échec d’envoi, consulter
 
 ## Utiliser le client
 
-Home Windows ouvre par défaut `http://localhost:5000`. Le serveur Web doit être démarré séparément sur le PC. Pour utiliser un hébergement Web, choisir « Configurer le serveur » dans le menu Home et saisir son adresse. Le client Windows ne contient pas le serveur Web.
+Home Windows ouvre par défaut `https://home-web-wa3l.onrender.com`. Pour utiliser le serveur local, choisir « Configurer le serveur » dans le menu Home et saisir `http://localhost:5000` après son démarrage. Le client Windows ne contient pas le serveur Web.
 
 ## Versions suivantes
 

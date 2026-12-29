@@ -2,6 +2,7 @@
 
 ## 1.1.7.0
 
+- Le client Windows ouvre Home hébergé sur Render par défaut.
 - Nouvelle tentative sur l’adresse IPv4 locale si la connexion à localhost échoue.
 - Message de démarrage plus précis lorsque le serveur Web est inaccessible.
 

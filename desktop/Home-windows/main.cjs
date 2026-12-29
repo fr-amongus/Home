@@ -9,7 +9,7 @@ const {
 const fs = require("fs");
 const path = require("path");
 
-const DEFAULT_HOME_URL = "http://localhost:5000";
+const DEFAULT_HOME_URL = "https://home-web-wa3l.onrender.com";
 const SETTINGS_PATH = path.join(app.getPath("userData"), "settings.json");
 const SPLASH_PATH = path.join(__dirname, "splash.html");
 const APP_VERSION = app.getVersion();
