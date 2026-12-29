@@ -3,6 +3,7 @@ name: Build Home Windows
 on:
   push:
     branches:
+      - "home"
       - "home-repair-*"
     tags:
       - "v*"
@@ -43,7 +44,9 @@ jobs:
           node <<'NODE'
           const fs = require("node:fs");
           const ref = process.env.RELEASE_TAG || "";
-          const tag = ref.startsWith("home-repair-") ? `v${ref.slice("home-repair-".length)}` : ref;
+          const tag = ref === "home"
+            ? `v${JSON.parse(fs.readFileSync("package.json", "utf8")).build.buildVersion}`
+            : ref.startsWith("home-repair-") ? `v${ref.slice("home-repair-".length)}` : ref;
           const match = /^v(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(tag);
           if (!match) {
             throw new Error(`Expected a release tag like v1.1.5.0, received "${tag}"`);

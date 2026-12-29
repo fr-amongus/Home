@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Join-Path $PSScriptRoot '..')
-$branch = "home-repair-$Version"
+$branch = "home"
 $tag = "v$Version"
 
 function Assert-CommandSucceeded([string]$Step) {

@@ -5,7 +5,7 @@ La compilation de l’installeur se fait dans GitHub Actions sur Windows. Aucun 
 ## Préparer la publication
 
 1. Ouvrir le dépôt Git local de publication. Pour la réparation 1.1.6.0, il se trouve dans `C:\Users\Gamer\Documents\projet\RiiverseNetwork\.home-publish-1.1.6.0`.
-2. Vérifier que la branche est `home-repair-1.1.6.0` et que les changements voulus sont enregistrés dans un commit.
+2. Vérifier que la branche est `home` et que les changements voulus sont enregistrés dans un commit.
 3. Vérifier la liste de la version et les notes de `desktop/Home-windows/CHANGELOG.md`. La version de compilation se trouve dans `desktop/Home-windows/package.json`.
 4. Utiliser une installation de Git et de GitHub CLI connectée au compte qui peut publier dans `fr-amongus/Home` et modifier les fichiers GitHub Actions.
 
@@ -31,4 +31,4 @@ Home Windows ouvre par défaut `http://localhost:5000`. Le serveur Web doit êtr
 
 ## Versions suivantes
 
-Préparer un nouveau dossier de version, mettre à jour le numéro et le changelog, puis enregistrer les changements sur la branche `home-repair-<version>` du dépôt de publication. Le script utilise le numéro fourni et refuse un tag existant. Les modifications du dossier de version doivent être reportées dans le dépôt Git de publication avant de lancer le script.
+Préparer un nouveau dossier de version, mettre à jour le numéro et le changelog, puis enregistrer les changements sur la branche `home` du dépôt de publication. Le script utilise le numéro fourni et refuse un tag existant. Les modifications du dossier de version doivent être reportées dans le dépôt Git de publication avant de lancer le script.
