@@ -30,6 +30,22 @@ const CATEGORIES = [
   { id: "tech", name: "Tech", icon: Cpu },
 ];
 
+const SAVED_NEWS_KEY = "home-news-saved";
+
+function readSavedNews(): NewsArticle[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(SAVED_NEWS_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((article): article is NewsArticle =>
+      article && typeof article.id === "string" && typeof article.title === "string"
+      && typeof article.summary === "string" && typeof article.url === "string"
+      && typeof article.category === "string" && typeof article.source === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
 const CAT_COLORS: Record<string, string> = {
   gaming: "bg-green-100 text-green-800",
   nintendo: "bg-red-100 text-red-800",
@@ -78,9 +94,51 @@ export default function HomeNewsPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
+  const [savedArticles, setSavedArticles] = useState<NewsArticle[]>(readSavedNews);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
+
+  function toggleSaved(article: NewsArticle) {
+    const exists = savedArticles.some((item) => item.id === article.id);
+    const next = exists
+      ? savedArticles.filter((item) => item.id !== article.id)
+      : [article, ...savedArticles].slice(0, 100);
+    try {
+      localStorage.setItem(SAVED_NEWS_KEY, JSON.stringify(next));
+      setSavedArticles(next);
+      setActionMessage(exists ? "Article retiré des sauvegardes." : "Article sauvegardé sur cet appareil.");
+    } catch {
+      setActionMessage("Impossible de sauvegarder cet article sur cet appareil.");
+    }
+  }
+
+  async function shareArticle(article: NewsArticle) {
+    let url: string;
+    try {
+      url = new URL(article.url || "/home-news", window.location.origin).href;
+    } catch {
+      setActionMessage("Le lien de cet article est indisponible.");
+      return;
+    }
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: article.title, url });
+        return;
+      }
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        setActionMessage("Lien copié.");
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+    }
+    window.prompt("Copie le lien de l’article", url);
+  }
 
   const { data: articles = [], isLoading, isError, refetch, isFetching } = useQuery<NewsArticle[]>({
     queryKey: ["/api/news", selectedCategory],
+    enabled: !savedOnly,
     queryFn: async ({ queryKey }) => {
       const cat = queryKey[1] as string;
       const res = await fetch(`/api/news?category=${cat}`, { credentials: "include" });
@@ -92,7 +150,7 @@ export default function HomeNewsPage() {
     retry: 1,
   });
 
-  const filtered = articles.filter(a =>
+  const filtered = (savedOnly ? savedArticles : articles).filter(a =>
     !searchQuery ||
     a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (a.summary && a.summary.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -114,7 +172,7 @@ export default function HomeNewsPage() {
               <p className="text-gray-600">Actualités en temps réel — politique, jeux vidéo, tech</p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || savedOnly}>
             <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
             Actualiser
           </Button>
@@ -123,7 +181,7 @@ export default function HomeNewsPage() {
         {selectedArticle ? (
           /* Vue article détaillé */
           <div className="space-y-4 max-w-3xl mx-auto">
-            <Button variant="outline" onClick={() => setSelectedArticle(null)}>
+            <Button variant="outline" onClick={() => { setSelectedArticle(null); setActionMessage(""); }}>
               ← Retour
             </Button>
             <Card>
@@ -169,15 +227,16 @@ export default function HomeNewsPage() {
                       </a>
                     </Button>
                   )}
-                  <Button variant="outline">
+                  <Button variant="outline" onClick={() => toggleSaved(selectedArticle)}>
                     <BookmarkPlus className="w-4 h-4 mr-2" />
-                    Sauvegarder
+                    {savedArticles.some((item) => item.id === selectedArticle.id) ? "Retirer des sauvegardes" : "Sauvegarder"}
                   </Button>
-                  <Button variant="outline">
+                  <Button variant="outline" onClick={() => void shareArticle(selectedArticle)}>
                     <Share className="w-4 h-4 mr-2" />
                     Partager
                   </Button>
                 </div>
+                {actionMessage && <p className="mt-3 text-sm text-gray-600" role="status">{actionMessage}</p>}
               </CardContent>
             </Card>
           </div>
@@ -195,15 +254,22 @@ export default function HomeNewsPage() {
                     return (
                       <Button
                         key={cat.id}
-                        variant={selectedCategory === cat.id ? "default" : "ghost"}
+                        variant={!savedOnly && selectedCategory === cat.id ? "default" : "ghost"}
                         className="w-full justify-start"
-                        onClick={() => setSelectedCategory(cat.id)}
+                        onClick={() => { setSelectedCategory(cat.id); setSavedOnly(false); }}
                       >
                         <Icon className="w-4 h-4 mr-2" />
                         {cat.name}
                       </Button>
                     );
                   })}
+                  <Button
+                    variant={savedOnly ? "default" : "ghost"}
+                    className="w-full justify-start"
+                    onClick={() => setSavedOnly(true)}
+                  >
+                    <BookmarkPlus className="w-4 h-4 mr-2" /> Articles sauvegardés
+                  </Button>
                 </CardContent>
               </Card>
 
@@ -233,7 +299,7 @@ export default function HomeNewsPage() {
               </div>
 
               {/* État de chargement */}
-              {isLoading && (
+              {!savedOnly && isLoading && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <Card key={i} className="animate-pulse">
@@ -248,7 +314,7 @@ export default function HomeNewsPage() {
               )}
 
               {/* Erreur */}
-              {isError && (
+              {!savedOnly && isError && (
                 <Card className="border-red-200 bg-red-50">
                   <CardContent className="pt-6 flex items-center gap-3 text-red-700">
                     <AlertCircle className="w-5 h-5" />
@@ -264,7 +330,7 @@ export default function HomeNewsPage() {
               )}
 
               {/* Articles */}
-              {!isLoading && !isError && (
+              {(savedOnly || (!isLoading && !isError)) && (
                 <>
                   <p className="text-sm text-gray-500">
                     {filtered.length} article{filtered.length !== 1 ? "s" : ""} trouvé{filtered.length !== 1 ? "s" : ""}

@@ -122,17 +122,36 @@ async function openHome() {
 
   isOpeningHome = true;
   reportUpdateStatus("opening", "Connexion au serveur Home…");
+  let homeUrl;
   try {
+    homeUrl = new URL(remotePath("/"));
     // Keep the local splash available when the configured server is offline.
-    await mainWindow.loadURL(remotePath("/"));
+    try {
+      await mainWindow.loadURL(homeUrl.href);
+    } catch (error) {
+      const connectionFailed = ["ERR_CONNECTION_REFUSED", "ERR_NAME_NOT_RESOLVED", "ERR_CONNECTION_TIMED_OUT"]
+        .includes(error.code) || [-102, -105, -118].includes(error.errno);
+      if (homeUrl.hostname !== "localhost" || !connectionFailed || mainWindow.isDestroyed()) throw error;
+      const ipv4Url = new URL(homeUrl.href);
+      ipv4Url.hostname = "127.0.0.1";
+      await mainWindow.loadURL(ipv4Url.href);
+    }
   } catch (error) {
     console.warn("Home Windows could not open the Home website:", error.message);
     if (!mainWindow || mainWindow.isDestroyed()) return;
     try {
       await mainWindow.loadFile(SPLASH_PATH);
+      const errorCode = typeof error.code === "string" && /^ERR_[A-Z_]+$/.test(error.code)
+        ? error.code
+        : Number.isInteger(error.errno) ? String(error.errno) : "inconnue";
+      const explanation = !homeUrl
+        ? "L’adresse Home est invalide. Configure le serveur pour continuer."
+        : homeUrl.hostname === "localhost" || homeUrl.hostname === "127.0.0.1"
+          ? `Impossible de joindre ${homeUrl.origin}. Démarre le serveur Web Home sur ce PC, puis réessaie.`
+          : `Impossible de joindre ${homeUrl.origin}. Vérifie l’adresse du serveur Home.`;
       reportUpdateStatus(
         "error",
-        "Le serveur Home est inaccessible. Démarrez-le ou configurez son adresse.",
+        `${explanation} Erreur ${errorCode}.`,
       );
     } catch (splashError) {
       console.error("Home Windows could not restore its local splash screen:", splashError);

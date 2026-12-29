@@ -1,5 +1,10 @@
 # Changelog Home Windows
 
+## 1.1.7.0
+
+- Nouvelle tentative sur l’adresse IPv4 locale si la connexion à localhost échoue.
+- Message de démarrage plus précis lorsque le serveur Web est inaccessible.
+
 ## 1.1.6.0
 
 - Adresse du serveur configurable depuis le menu Home.

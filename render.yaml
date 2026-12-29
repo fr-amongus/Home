@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: home-web
+    runtime: node
+    plan: free
+    branch: home
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

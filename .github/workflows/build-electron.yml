@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version Windows à vérifier, par exemple 1.1.6.0"
+        description: "Version Windows à vérifier, par exemple 1.1.7.0"
         required: true
-        default: "1.1.6.0"
+        default: "1.1.7.0"
 
 permissions:
   contents: write

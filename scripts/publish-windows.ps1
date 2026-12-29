@@ -50,8 +50,12 @@ for ($attempt = 0; $attempt -lt 90; $attempt++) {
   $json = gh run list --repo fr-amongus/Home --workflow build-electron.yml --branch $branch --limit 20 --json databaseId,headSha,event
   Assert-CommandSucceeded 'lecture des compilations'
   $runs = $json | ConvertFrom-Json
-  $run = $runs | Where-Object { $_.headSha -eq $sha -and $_.event -eq 'push' } | Select-Object -First 1
+  $run = $runs | Where-Object { $_.headSha -eq $sha -and $_.event -in @('push', 'workflow_dispatch') } | Select-Object -First 1
   if ($run) { $runId = $run.databaseId; break }
+  if ($attempt -eq 5) {
+    gh workflow run build-electron.yml --repo fr-amongus/Home --ref $branch -f "version=$Version"
+    Assert-CommandSucceeded 'démarrage de la compilation'
+  }
   Start-Sleep -Seconds 2
 }
 if (-not $runId) { throw 'Compilation introuvable. Consulte GitHub Actions avant de réessayer.' }
