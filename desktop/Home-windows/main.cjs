@@ -3,18 +3,21 @@ const {
   BrowserWindow,
   dialog,
   Notification,
-  shell,
   ipcMain,
 } = require("electron");
 const fs = require("fs");
 const path = require("path");
 
-const REMOTE_URL = process.env.HOME_REMOTE_URL || "https://riiverse-network--Riiverse10346.replit.app";
-const APP_VERSION = "1.1.0.0";
-const MANIFEST_URL = `${REMOTE_URL.replace(/\/$/, "")}/desktop/update.json`;
+const PRODUCTION_REMOTE_URL = "https://riiverse-network--Riiverse10346.replit.app";
+const REMOTE_URL = !app.isPackaged && process.env.HOME_REMOTE_URL
+  ? process.env.HOME_REMOTE_URL
+  : PRODUCTION_REMOTE_URL;
 const SETTINGS_PATH = path.join(app.getPath("userData"), "settings.json");
+const SPLASH_PATH = path.join(__dirname, "splash.html");
+const APP_VERSION = app.getVersion();
 
 let mainWindow;
+let isOpeningHome = false;
 
 ipcMain.on("home-windows-notifications", (_event, enabled) => {
   const settings = readSettings();
@@ -24,6 +27,16 @@ ipcMain.on("home-windows-notifications", (_event, enabled) => {
     new Notification({ title: "Home Windows", body: "Les notifications sont activées." }).show();
   }
 });
+
+ipcMain.handle("home-windows-app-info", () => ({ version: APP_VERSION }));
+ipcMain.on("home-windows-retry", () => {
+  void openHome();
+});
+
+function reportUpdateStatus(status, detail, progress) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send("home-windows-update-status", { status, detail, progress });
+}
 
 function readSettings() {
   try {
@@ -42,28 +55,32 @@ function remotePath(route) {
   return `${REMOTE_URL.replace(/\/$/, "")}${route}`;
 }
 
-async function checkRemoteUpdate() {
-  try {
-    const response = await fetch(MANIFEST_URL, { headers: { "Accept": "application/json" } });
-    if (!response.ok) throw new Error(`Manifest HTTP ${response.status}`);
-    const manifest = await response.json();
-    if (manifest.version && manifest.version !== APP_VERSION && manifest.downloadUrl) {
-      const choice = await dialog.showMessageBox(mainWindow, {
-        type: "info",
-        title: "Mise à jour de Home Windows",
-        message: `Une nouvelle version (${manifest.version}) est disponible.`,
-        detail: manifest.releaseNotes || "Une mise à jour est prête à être téléchargée.",
-        buttons: ["Télécharger", "Plus tard"],
-        defaultId: 0,
-        cancelId: 1,
-      });
-      if (choice.response === 0) await shell.openExternal(manifest.downloadUrl);
-    }
-  } catch (error) {
-    console.warn("Home update check failed:", error.message);
-  }
-}
+let updaterErrorListenerAttached = false;
 
+async function checkForWindowsUpdate() {
+  if (!app.isPackaged) {
+    reportUpdateStatus("up-to-date", `Version ${APP_VERSION} (développement)`);
+    return "continue";
+  }
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require("electron-updater"));
+  } catch {
+    reportUpdateStatus("error", "Mise à jour indisponible. Home reste utilisable.");
+    return "continue";
+  }
+  if (!updaterErrorListenerAttached) {
+    autoUpdater.on("error", (error) => console.warn("Home update:", error.message));
+    updaterErrorListenerAttached = true;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = false;
+  const { runUpdateFlow } = require("./update-flow.cjs");
+  return runUpdateFlow(autoUpdater, {
+    report: reportUpdateStatus,
+    install: () => autoUpdater.quitAndInstall(true, true),
+  });
+}
 async function askForNotificationsIfNeeded() {
   const settings = readSettings();
   if (typeof settings.notificationsEnabled === "boolean") return settings;
@@ -81,19 +98,36 @@ async function askForNotificationsIfNeeded() {
   return settings;
 }
 
-async function enableUpdaterIfConfigured() {
-  if (!process.env.HOME_WINDOWS_FEED_URL) return;
+async function openHome() {
+  if (!mainWindow || mainWindow.isDestroyed() || isOpeningHome) return;
+
+  isOpeningHome = true;
+  reportUpdateStatus("opening", "Connexion au site Home publié…");
   try {
-    const { autoUpdater } = require("electron-updater");
-    autoUpdater.setFeedURL({ provider: "generic", url: process.env.HOME_WINDOWS_FEED_URL });
-    await autoUpdater.checkForUpdates();
+    // The Windows app always uses the production site. The local splash stays
+    // available if the site cannot be reached, with a manual retry action.
+    await mainWindow.loadURL(remotePath("/"));
   } catch (error) {
-    console.warn("Home automatic updater unavailable:", error.message);
+    console.warn("Home Windows could not open the Home website:", error.message);
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try {
+      await mainWindow.loadFile(SPLASH_PATH);
+      reportUpdateStatus(
+        "error",
+        "Le site Home est inaccessible. Vérifiez votre connexion puis réessayez.",
+      );
+    } catch (splashError) {
+      console.error("Home Windows could not restore its local splash screen:", splashError);
+    }
+  } finally {
+    isOpeningHome = false;
   }
 }
 
 async function createWindow() {
   mainWindow = new BrowserWindow({
+    show: false,
+    backgroundColor: "#0b1220",
     width: 1280,
     height: 800,
     minWidth: 960,
@@ -107,15 +141,16 @@ async function createWindow() {
     },
   });
 
-  // Home Windows always uses the production site so sessions, integrations,
-  // administration and the database are identical to the browser version.
-  await mainWindow.loadURL(remotePath("/updates"));
+  // Start with a bundled page so update status is visible even when offline.
+  await mainWindow.loadFile(SPLASH_PATH);
+  if (mainWindow.isDestroyed()) return;
+  mainWindow.show();
+  reportUpdateStatus("checking", "Recherche des mises à jour publiées…");
+  const updateResult = await checkForWindowsUpdate();
+  if (updateResult === "installing") return;
+  if (mainWindow.isDestroyed()) return;
   await askForNotificationsIfNeeded();
-  await checkRemoteUpdate();
-  await enableUpdaterIfConfigured();
-  setTimeout(() => {
-    if (!mainWindow.isDestroyed()) mainWindow.loadURL(remotePath("/"));
-  }, 1800);
+  if (!mainWindow.isDestroyed()) await openHome();
 }
 
 app.whenReady().then(createWindow);
@@ -126,4 +161,4 @@ app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();
 });
 
-module.exports = { APP_VERSION, REMOTE_URL, MANIFEST_URL };
+module.exports = { APP_VERSION, REMOTE_URL };

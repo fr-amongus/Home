@@ -1,3 +1,9 @@
 - [Modèle Groq Home GPT](groq-model-configuration.md) — garder le modèle configurable car les identifiants du fournisseur peuvent être retirés.
+- [Publication des builds Windows](windows-release-publishing.md) — utiliser `generic` pour les métadonnées d’update et téléverser les builds via GitHub Actions.
 - [Applications importées](installed-apps-security.md) — publier les sorties web compilées dans un sandbox plutôt que lancer un serveur tiers dans l’application principale.
 - [Connexion Discord du projet](discord-connector.md) — l’intégration fournit l’identité Discord liée à l’environnement, pas un OAuth distinct pour chaque visiteur.
+- [Notes de version](release-notes-process.md) — traiter les notes par priorité et rappeler les sections à relire ainsi que les prérequis encore manquants.
+- [Frontière des bases](database-environment-boundary.md) — la production et Windows partagent Supabase; l’aperçu reste sur sa base de développement.
+- [Synchronisation live](postgres-live-refresh.md) — diffuser seulement des notifications de changement via SSE authentifié, sans exposer l’URI de base au navigateur.
+- [Copie JSON PostgreSQL](postgres-json-migration.md) — convertir explicitement JSON/JSONB avant de passer des tableaux JavaScript avec node-postgres.
+- [Pseudonyme public du profil](profile-display-name.md) — garder l’identifiant Home immuable et afficher séparément le pseudonyme choisi sur les publications.

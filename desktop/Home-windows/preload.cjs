@@ -1,7 +1,12 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("homeWindows", {
-  version: "1.1.0.0",
-  remoteUrl: "https://riiverse-network--Riiverse10346.replit.app",
+  getAppInfo: () => ipcRenderer.invoke("home-windows-app-info"),
   setNotificationsEnabled: (enabled) => ipcRenderer.send("home-windows-notifications", Boolean(enabled)),
+  retryHome: () => ipcRenderer.send("home-windows-retry"),
+  onUpdateStatus: (callback) => {
+    const listener = (_event, update) => callback(update);
+    ipcRenderer.on("home-windows-update-status", listener);
+    return () => ipcRenderer.removeListener("home-windows-update-status", listener);
+  },
 });

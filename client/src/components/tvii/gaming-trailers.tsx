@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Play, X, Clock } from "lucide-react";
+import { getTrailerPlatformGroup } from "@shared/trailers";
 
 interface Trailer {
   id: string;
@@ -444,6 +445,7 @@ export function GamingTrailers() {
     { id: "Nintendo", label: "🎮 Nintendo" },
     { id: "Xbox", label: "🎮 Xbox" },
     { id: "PlayStation", label: "🎮 PlayStation" },
+    { id: "Autres", label: "Autres" },
   ];
 
   const trailers = useMemo(() => {
@@ -454,7 +456,9 @@ export function GamingTrailers() {
       return true;
     });
   }, [managedTrailers]);
-  const filtered = filter === "all" ? trailers : trailers.filter(t => t.tag === filter);
+  const filtered = filter === "all"
+    ? trailers
+    : trailers.filter((trailer) => getTrailerPlatformGroup(trailer) === filter);
 
   return (
     <div className="mb-8">
@@ -462,9 +466,9 @@ export function GamingTrailers() {
         <VideoModal trailer={activeTrailer} onClose={() => setActiveTrailer(null)} />
       )}
 
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-2xl font-bold text-[#333333]">🎮 Bandes-annonces Gaming</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {filters.map(f => (
             <button
               key={f.id}

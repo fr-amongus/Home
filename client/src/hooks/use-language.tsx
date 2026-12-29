@@ -3,7 +3,7 @@ import { createContext, ReactNode, useContext, useState, useEffect } from "react
 type LanguageContextType = {
   language: string;
   setLanguage: (lang: string) => void;
-  t: (key: string) => string;
+  t: (key: string, fallbackOrParams?: string | Record<string, string>) => string;
 };
 
 type TranslationsType = {
@@ -698,13 +698,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   });
 
   // Fonction pour traduire une clé
-  const t = (key: string, params?: Record<string, string>): string => {
+  const t = (key: string, fallbackOrParams?: string | Record<string, string>): string => {
     if (!translations[key]) {
-      console.warn(`Translation key not found: ${key}`);
-      return key;
+      return typeof fallbackOrParams === "string" ? fallbackOrParams : key;
     }
 
     let translation = translations[key][language] || translations[key]["fr"] || key;
+    const params = typeof fallbackOrParams === "object" ? fallbackOrParams : undefined;
     
     // Remplacer les paramètres dans la traduction si nécessaire
     if (params) {

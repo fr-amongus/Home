@@ -195,8 +195,8 @@ export default function HomeMailPage() {
             {(
               [
                 { key: "inbox", label: "Boîte de réception", icon: Inbox, badge: unreadCount },
-                { key: "starred", label: "Favoris", icon: Star },
-                { key: "sent", label: "Envoyés", icon: Send },
+                { key: "starred", label: "Favoris", icon: Star, badge: 0 },
+                { key: "sent", label: "Envoyés", icon: Send, badge: 0 },
               ] as const
             ).map(({ key, label, icon: Icon, badge }) => (
               <Button

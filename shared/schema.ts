@@ -1,7 +1,16 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar, json, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar, json, primaryKey, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
+
+const binary = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+export const objectFiles = pgTable("home_object_files", {
+  key: text("key").primaryKey(),
+  content: binary("content").notNull(),
+});
 
 // Users table
 export const users = pgTable("users", {

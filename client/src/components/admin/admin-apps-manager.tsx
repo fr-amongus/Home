@@ -25,6 +25,118 @@ type AppDetails = {
   entryPath: string;
   files: Array<{ path: string; contentType: string; size: number; previewable: boolean }>;
 };
+type AppFileSelection = {
+  files: AppFile[];
+  outputLabel: string;
+  ignoredCount: number;
+  error: string;
+};
+
+const APP_OUTPUTS = [
+  { entryPath: "client/dist/index.html", directory: "client/dist", label: "client/dist" },
+  { entryPath: "client/build/index.html", directory: "client/build", label: "client/build" },
+  { entryPath: "dist/index.html", directory: "dist", label: "dist" },
+  { entryPath: "build/index.html", directory: "build", label: "build" },
+  { entryPath: "index.html", directory: "", label: "la racine" },
+];
+const MAX_APP_FILES = 500;
+const MAX_APP_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_APP_TOTAL_BYTES = 50 * 1024 * 1024;
+
+function relativeAppPath(file: AppFile) {
+  return (file.webkitRelativePath || file.name).replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+function selectCompiledAppFiles(selectedFiles: AppFile[]): AppFileSelection {
+  const originalPaths = selectedFiles.map(relativeAppPath);
+  const firstSegments = originalPaths.map((path) => path.split("/")[0]);
+  const hasSharedFolder = originalPaths.some((path) => path.includes("/"))
+    && firstSegments.every((segment) => segment === firstSegments[0]);
+  const sharedFolder = hasSharedFolder ? `${firstSegments[0]}/` : "";
+  const paths = originalPaths.map((path) => path.startsWith(sharedFolder) ? path.slice(sharedFolder.length) : path);
+  const output = APP_OUTPUTS.find((candidate) => paths.includes(candidate.entryPath));
+
+  if (!output) {
+    return {
+      files: [],
+      outputLabel: "",
+      ignoredCount: 0,
+      error: "Aucune sortie web compilée trouvée. Lance le build puis sélectionne dist/, build/, client/dist/ ou client/build/. Le backend n’est pas installé ni exécuté par Home.",
+    };
+  }
+
+  if (!output.directory) {
+    const rootProjectFiles = paths.some((path) =>
+      path === "package.json"
+      || path === "package-lock.json"
+      || path === "pnpm-lock.yaml"
+      || path === "yarn.lock"
+      || /^(server|backend|node_modules|\.git|\.github|\.next)\//.test(path),
+    );
+    if (rootProjectFiles) {
+      return {
+        files: [],
+        outputLabel: output.label,
+        ignoredCount: 0,
+        error: "Ce dossier ressemble au code source du projet. Compile le frontend puis sélectionne son dossier dist/ ou build/. Home ne lance pas les serveurs importés.",
+      };
+    }
+  }
+
+  const excludedRootDirectories = new Set([
+    "node_modules",
+    ".git",
+    ".github",
+    "server",
+    "backend",
+    ".next",
+    ".cache",
+    "coverage",
+    "test",
+    "tests",
+  ]);
+  const files = selectedFiles.filter((file, index) => {
+    const path = paths[index];
+    if (output.directory) {
+      return path === output.entryPath || path.startsWith(`${output.directory}/`);
+    }
+    const firstSegment = path.split("/")[0];
+    return !excludedRootDirectories.has(firstSegment);
+  });
+
+  if (files.length > MAX_APP_FILES) {
+    return {
+      files,
+      outputLabel: output.label,
+      ignoredCount: selectedFiles.length - files.length,
+      error: `La sortie compilée contient ${files.length} fichiers; la limite est de ${MAX_APP_FILES}.`,
+    };
+  }
+  if (files.some((file) => file.size > MAX_APP_FILE_BYTES)) {
+    return {
+      files,
+      outputLabel: output.label,
+      ignoredCount: selectedFiles.length - files.length,
+      error: "Un fichier de la sortie dépasse 10 Mo. Réduis ou optimise cet asset avant l’import.",
+    };
+  }
+  const totalBytes = files.reduce((total, file) => total + file.size, 0);
+  if (totalBytes > MAX_APP_TOTAL_BYTES) {
+    return {
+      files,
+      outputLabel: output.label,
+      ignoredCount: selectedFiles.length - files.length,
+      error: "La sortie compilée dépasse la limite totale de 50 Mo.",
+    };
+  }
+
+  return {
+    files,
+    outputLabel: output.label,
+    ignoredCount: selectedFiles.length - files.length,
+    error: "",
+  };
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -39,6 +151,8 @@ export function AdminAppsManager() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState<AppFile[]>([]);
+  const [fileSelectionError, setFileSelectionError] = useState("");
+  const [fileSelectionInfo, setFileSelectionInfo] = useState("");
   const [icon, setIcon] = useState<File | null>(null);
   const [inspecting, setInspecting] = useState<string | null>(null);
   const detailsQuery = useQuery<AppDetails>({
@@ -65,6 +179,8 @@ export function AdminAppsManager() {
     setName("");
     setDescription("");
     setFiles([]);
+    setFileSelectionError("");
+    setFileSelectionInfo("");
     setIcon(null);
     if (folderInputRef.current) folderInputRef.current.value = "";
     if (iconInputRef.current) iconInputRef.current.value = "";
@@ -74,6 +190,7 @@ export function AdminAppsManager() {
     mutationFn: async () => {
       if (!name.trim()) throw new Error("Le nom de l'application est requis.");
       if (!editing && files.length === 0) throw new Error("Sélectionnez le dossier de l'application.");
+      if (fileSelectionError) throw new Error(fileSelectionError);
 
       const form = new FormData();
       form.append("name", name.trim());
@@ -133,12 +250,27 @@ export function AdminAppsManager() {
     setName(app.name);
     setDescription(app.description || "");
     setFiles([]);
+    setFileSelectionError("");
+    setFileSelectionInfo("");
     setIcon(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleFolderChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setFiles(Array.from(event.target.files || []) as AppFile[]);
+    const selectedFiles = Array.from(event.target.files || []) as AppFile[];
+    if (selectedFiles.length === 0) {
+      setFiles([]);
+      setFileSelectionError("");
+      setFileSelectionInfo("");
+      return;
+    }
+
+    const selection = selectCompiledAppFiles(selectedFiles);
+    setFiles(selection.files);
+    setFileSelectionError(selection.error);
+    setFileSelectionInfo(selection.error
+      ? ""
+      : `${selection.files.length} fichiers de ${selection.outputLabel} retenus${selection.ignoredCount ? `; ${selection.ignoredCount} fichiers du projet ignorés` : ""}.`);
   };
 
   return (
@@ -150,7 +282,7 @@ export function AdminAppsManager() {
             {editing ? "Mettre à jour une application" : "Ajouter une application"}
           </CardTitle>
           <CardDescription>
-            Importez le dossier web compilé d'un projet Replit. L'application sera publiée en lecture seule pour les utilisateurs.
+            Importez la sortie web compilée d'un projet Replit. Seuls les fichiers statiques sont publiés; les serveurs du projet ne sont pas exécutés.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -172,7 +304,7 @@ export function AdminAppsManager() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">Dossier de l'application</p>
                   <p className="text-xs text-muted-foreground">
-                    {files.length > 0 ? `${files.length} fichier(s) sélectionné(s)` : "index.html ou dist/build/index.html requis"}
+                    {fileSelectionInfo || (files.length > 0 ? `${files.length} fichier(s) sélectionné(s)` : "Sélectionne la sortie dist/build contenant index.html")}
                   </p>
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => folderInputRef.current?.click()}>
@@ -188,6 +320,7 @@ export function AdminAppsManager() {
                 {...({ webkitdirectory: "", directory: "" } as InputHTMLAttributes<HTMLInputElement>)}
               />
             </div>
+            {fileSelectionError && <p className="text-sm text-destructive md:col-span-2">{fileSelectionError}</p>}
 
             <div className="rounded-xl border border-dashed p-4">
               <div className="flex items-center gap-3">
@@ -211,7 +344,11 @@ export function AdminAppsManager() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="gap-2">
+            <Button
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending || Boolean(fileSelectionError) || (!editing && files.length === 0)}
+              className="gap-2"
+            >
               {saveMutation.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
               {saveMutation.isPending ? "Import en cours…" : editing ? "Enregistrer la mise à jour" : "Installer l'application"}
             </Button>

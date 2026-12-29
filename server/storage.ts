@@ -39,6 +39,7 @@ export interface IStorage {
   // Posts
   getPosts(tab?: string, userId?: number, community?: string): Promise<Post[]>;
   getPostById(id: number): Promise<Post | undefined>;
+  getUserRecentMessages(userId: number, limit: number): Promise<Post[]>;
   createPost(postData: any): Promise<Post>;
   
   // Comments
@@ -83,6 +84,11 @@ export interface IStorage {
   // Admin dashboard
   getAdminDashboard(): Promise<any>;
   setUserBanned(userId: number, isBanned: boolean): Promise<void>;
+  issueAdminWarning(
+    actorUserId: number,
+    targetUserId: number,
+    reason: string,
+  ): Promise<{ id: number; warningNumber: number; username: string } | undefined>;
   logAdminAction(actorUserId: number, action: string, targetType: string, targetId?: string | null, details?: string | null): Promise<void>;
 
   // Administrator-installed applications
@@ -194,6 +200,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Posts methods
+  async getUserRecentMessages(userId: number, limit: number): Promise<Post[]> {
+    return db.select().from(posts)
+      .where(eq(posts.userId, userId))
+      .orderBy(desc(posts.createdAt))
+      .limit(limit);
+  }
+
   async getPosts(tab: string = 'all', userId?: number, community?: string): Promise<Post[]> {
     if (community) {
       return await db.select().from(posts)
@@ -552,6 +565,51 @@ export class DatabaseStorage implements IStorage {
 
   async setUserBanned(userId: number, isBanned: boolean): Promise<void> {
     await db.update(users).set({ isBanned }).where(eq(users.id, userId));
+  }
+
+  async issueAdminWarning(
+    actorUserId: number,
+    targetUserId: number,
+    reason: string,
+  ): Promise<{ id: number; warningNumber: number; username: string } | undefined> {
+    return db.transaction(async (tx) => {
+      const [target] = await tx
+        .select({ id: users.id, username: users.username, warningCount: users.warningCount })
+        .from(users)
+        .where(eq(users.id, targetUserId))
+        .for("update");
+
+      if (!target) return undefined;
+
+      const warningNumber = target.warningCount + 1;
+      const [warning] = await tx
+        .insert(warnings)
+        .values({ userId: targetUserId, reason, warningNumber })
+        .returning({ id: warnings.id });
+
+      await tx
+        .update(users)
+        .set({ warningCount: warningNumber })
+        .where(eq(users.id, targetUserId));
+
+      await tx.insert(mailMessages).values({
+        fromUserId: actorUserId,
+        toAddress: `${target.username.toLowerCase()}@hmail.com`,
+        toUserId: targetUserId,
+        subject: `Avertissement de modération #${warningNumber}`,
+        content: `Vous avez reçu un avertissement de modération (#${warningNumber}).\n\nMotif :\n${reason}\n\nCet avertissement est ajouté à votre dossier de modération.`,
+      });
+
+      await tx.insert(adminActions).values({
+        actorUserId,
+        action: "user.warn",
+        targetType: "user",
+        targetId: String(targetUserId),
+        details: JSON.stringify({ username: target.username, warningNumber, reason }),
+      });
+
+      return { id: warning.id, warningNumber, username: target.username };
+    });
   }
 
   async logAdminAction(

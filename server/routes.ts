@@ -8,18 +8,106 @@ import { ModBot } from "./modbot";
 import OpenAI from "openai";
 import { XMLParser } from "fast-xml-parser";
 import multer from "multer";
-import { Client as ObjectStorageClient } from "@replit/object-storage";
+import { objectStorage } from "./object-storage";
+import { DEFAULT_WEB_RELEASE, getHomeReleaseNews } from "./home-release-news";
 import { randomUUID } from "crypto";
+import { unlink } from "fs/promises";
+import { tmpdir } from "os";
+import { basename, extname } from "path";
 import { WebSocketServer, WebSocket } from "ws";
 import type { InstalledAppFile } from "@shared/schema";
+import { getTrailerPlatformGroup, type ManagedTrailer, type TrailerPlatform } from "@shared/trailers";
 import { getConnectedDiscordIdentity } from "./discord";
+import { setupDataSync } from "./realtime";
+import {
+  extractYouTubeVideoId,
+  getTrailerFeedUrl,
+  mergeManagedTrailers,
+  parseYouTubeTrailerFeed,
+} from "./trailer-feeds";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 const appUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 501 },
 });
-const objectStorage = new ObjectStorageClient();
+const installedAppUploadFields = appUpload.fields([
+  { name: "files", maxCount: 500 },
+  { name: "icon", maxCount: 1 },
+]);
+const maxInstalledAppRequestBytes = 56 * 1024 * 1024;
+const maxDownloadFileBytes = 256 * 1024 * 1024;
+const maxDownloadRequestBytes = maxDownloadFileBytes + 1024 * 1024;
+const downloadFileExtensions = new Set([".exe", ".msi", ".zip", ".7z"]);
+const downloadUpload = multer({
+  storage: multer.diskStorage({
+    destination: tmpdir(),
+    filename: (_req, _file, callback) => callback(null, `home-download-${randomUUID()}`),
+  }),
+  limits: { fileSize: maxDownloadFileBytes, files: 1, fields: 3, fieldSize: 4_000 },
+  fileFilter: (_req, file, callback) => {
+    const extension = extname(file.originalname).toLowerCase();
+    if (!downloadFileExtensions.has(extension)) {
+      callback(new Error("Format non accepté. Choisis un fichier EXE, MSI, ZIP ou 7Z."));
+      return;
+    }
+    callback(null, true);
+  },
+});
+const downloadSettingKey = "team_fr_compilator_download";
+
+type PublishedDownload = {
+  name: string;
+  version: string;
+  fileName: string;
+  fileSize: number;
+  storageKey: string;
+  releaseNotes: string;
+  publishedAt: string;
+};
+
+function isPublishedDownload(value: unknown): value is PublishedDownload {
+  if (!value || typeof value !== "object") return false;
+  const download = value as Partial<PublishedDownload>;
+  return typeof download.name === "string"
+    && typeof download.version === "string"
+    && typeof download.fileName === "string"
+    && typeof download.fileSize === "number"
+    && typeof download.storageKey === "string"
+    && download.storageKey.startsWith("downloads/team-fr-compilator/")
+    && typeof download.releaseNotes === "string"
+    && typeof download.publishedAt === "string";
+}
+
+async function getPublishedDownload(): Promise<PublishedDownload | null> {
+  const value = await storage.getSiteSetting(downloadSettingKey);
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return isPublishedDownload(parsed) ? parsed : null;
+  } catch {
+    console.error("Published download metadata is invalid.");
+    return null;
+  }
+}
+
+function publicDownload(download: PublishedDownload) {
+  return {
+    name: download.name,
+    version: download.version,
+    fileName: download.fileName,
+    fileSize: download.fileSize,
+    releaseNotes: download.releaseNotes,
+    publishedAt: download.publishedAt,
+    downloadUrl: "/api/downloads/current/file",
+  };
+}
+
+function safeDownloadFileName(value: string): string {
+  return basename(value.replace(/\\/g, "/"))
+    .replace(/[\u0000-\u001f\u007f"]/g, "_")
+    .slice(0, 180) || "application";
+}
 
 function requireAdmin(req: any, res: any): boolean {
   if (!req.isAuthenticated()) {
@@ -76,7 +164,11 @@ function contentTypeForPath(filePath: string): string {
   return types[extension || ""] || "application/octet-stream";
 }
 
-const HOME_VERSION = process.env.HOME_VERSION || "1.1.0.0";
+const HOME_VERSION = process.env.HOME_VERSION || DEFAULT_WEB_RELEASE.version;
+const HOME_RELEASE_NOTES = process.env.HOME_RELEASE_NOTES
+  || (HOME_VERSION === DEFAULT_WEB_RELEASE.version ? DEFAULT_WEB_RELEASE.notes : `Version Web ${HOME_VERSION} de Home.`);
+const HOME_RELEASE_DATE = process.env.HOME_RELEASE_DATE
+  || (HOME_VERSION === DEFAULT_WEB_RELEASE.version ? DEFAULT_WEB_RELEASE.date : undefined);
 const APP_ENTRY_CANDIDATES = [
   "index.html",
   "dist/index.html",
@@ -89,7 +181,8 @@ function installedAppUpdateManifest() {
   return {
     product: "Home Windows",
     version: process.env.HOME_WINDOWS_VERSION || HOME_VERSION,
-    downloadUrl: process.env.HOME_WINDOWS_DOWNLOAD_URL || null,
+    downloadUrl: process.env.HOME_WINDOWS_DOWNLOAD_URL
+      || "https://github.com/fr-amongus/Home/releases/latest/download/Home-Windows-setup-1.1.5.0.exe",
     sha256: process.env.HOME_WINDOWS_SHA256 || null,
     releaseNotes: process.env.HOME_WINDOWS_RELEASE_NOTES || "Mise à jour de Home Windows.",
     releaseDate: process.env.HOME_WINDOWS_RELEASE_DATE || new Date().toISOString(),
@@ -134,12 +227,176 @@ function publicInstalledApp(app: any) {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   setupAuth(app);
+  setupDataSync(app);
 
   // Create ModBot instance
   const modbot = new ModBot(storage);
 
   // API routes
   const apiPrefix = "/api";
+
+  app.get(`${apiPrefix}/downloads/current`, async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      const download = await getPublishedDownload();
+      res.json(download ? publicDownload(download) : null);
+    } catch (error) {
+      console.error("Current download lookup error:", error);
+      res.status(500).json({ error: "Impossible de charger le téléchargement." });
+    }
+  });
+
+  app.get(`${apiPrefix}/downloads/current/file`, async (_req, res) => {
+    try {
+      const download = await getPublishedDownload();
+      if (!download) return res.status(404).json({ error: "Aucun téléchargement n'est publié." });
+
+      const stream = await objectStorage.downloadAsStream(download.storageKey);
+      const safeName = safeDownloadFileName(download.fileName);
+      const fallbackName = safeName.replace(/[^\x20-\x7E]/g, "_");
+      const encodedName = encodeURIComponent(safeName).replace(/['()]/g, (character) =>
+        `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+      );
+      res.setHeader("Content-Type", "application/octet-stream");
+      res.setHeader("Content-Disposition", `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`);
+      res.setHeader("Content-Length", String(download.fileSize));
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      stream.once("error", (error) => {
+        console.error("Published download stream error:", error);
+        if (!res.headersSent) res.status(502).json({ error: "Le fichier est momentanément indisponible." });
+        else res.destroy(error instanceof Error ? error : undefined);
+      });
+      stream.pipe(res);
+    } catch (error) {
+      console.error("Published download error:", error);
+      res.status(500).json({ error: "Impossible de préparer le téléchargement." });
+    }
+  });
+
+  app.get(`${apiPrefix}/admin/downloads/current`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const download = await getPublishedDownload();
+      res.json(download ? publicDownload(download) : null);
+    } catch (error) {
+      console.error("Admin download lookup error:", error);
+      res.status(500).json({ error: "Impossible de charger la publication." });
+    }
+  });
+
+  app.post(`${apiPrefix}/admin/downloads/current`,
+    (req: any, res, next) => {
+      if (!requireAdmin(req, res)) return;
+      const contentLength = Number(req.headers["content-length"]);
+      if (Number.isFinite(contentLength) && contentLength > maxDownloadRequestBytes) {
+        return res.status(413).json({ error: "Le fichier dépasse la limite de 256 Mo." });
+      }
+      next();
+    },
+    (req: any, res, next) => {
+      downloadUpload.single("file")(req, res, (error: any) => {
+        if (!error) return next();
+        if (error instanceof multer.MulterError) {
+          if (error.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({ error: "Le fichier dépasse la limite de 256 Mo." });
+          }
+          if (error.code === "LIMIT_FILE_COUNT" || error.code === "LIMIT_UNEXPECTED_FILE") {
+            return res.status(400).json({ error: "Sélectionne un seul fichier à publier." });
+          }
+          return res.status(400).json({ error: "Le formulaire de publication est invalide." });
+        }
+        return res.status(400).json({ error: error?.message || "Le fichier n'a pas pu être reçu." });
+      });
+    },
+    async (req: any, res) => {
+      let uploadedStorageKey: string | null = null;
+      try {
+        const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+        const version = typeof req.body.version === "string" ? req.body.version.trim() : "";
+        const releaseNotes = typeof req.body.releaseNotes === "string" ? req.body.releaseNotes.trim() : "";
+        const file = req.file as Express.Multer.File | undefined;
+        if (!name || name.length > 120) {
+          return res.status(400).json({ error: "Le nom est requis (120 caractères maximum)." });
+        }
+        if (!version || version.length > 40) {
+          return res.status(400).json({ error: "La version est requise (40 caractères maximum)." });
+        }
+        if (releaseNotes.length > 4_000) {
+          return res.status(400).json({ error: "Les notes de version ne peuvent pas dépasser 4 000 caractères." });
+        }
+
+        const current = await getPublishedDownload();
+        if (!file && !current) {
+          return res.status(400).json({ error: "Choisis un fichier pour publier la première version." });
+        }
+
+        let next: PublishedDownload;
+        if (file) {
+          const fileName = safeDownloadFileName(file.originalname);
+          const extension = extname(fileName).toLowerCase();
+          if (!downloadFileExtensions.has(extension)) {
+            return res.status(400).json({ error: "Format non accepté. Choisis un fichier EXE, MSI, ZIP ou 7Z." });
+          }
+          const storageKey = `downloads/team-fr-compilator/${randomUUID()}/${fileName}`;
+          const uploadResult = await objectStorage.uploadFromFilename(storageKey, file.path, { compress: false });
+          if (!uploadResult.ok) {
+            console.error("Download file upload error:", uploadResult.error);
+            return res.status(500).json({ error: "Le fichier n'a pas pu être enregistré dans le stockage." });
+          }
+          uploadedStorageKey = storageKey;
+          next = {
+            name,
+            version,
+            fileName,
+            fileSize: file.size,
+            storageKey,
+            releaseNotes,
+            publishedAt: new Date().toISOString(),
+          };
+        } else {
+          next = {
+            ...current!,
+            name,
+            version,
+            releaseNotes,
+          };
+        }
+
+        await storage.setSiteSetting(downloadSettingKey, JSON.stringify(next));
+        uploadedStorageKey = null;
+        try {
+          await storage.logAdminAction(
+            req.user.id,
+            "download.publish",
+            "download",
+            "team-fr-compilator",
+            JSON.stringify({ name: next.name, version: next.version, fileName: next.fileName }),
+          );
+        } catch (error) {
+          console.error("Download publication audit log error:", error);
+        }
+        res.json(publicDownload(next));
+      } catch (error) {
+        console.error("Download publication error:", error);
+        if (uploadedStorageKey) {
+          await objectStorage.delete(uploadedStorageKey, { ignoreNotFound: true }).catch((cleanupError) => {
+            console.error("Unpublished download cleanup error:", cleanupError);
+          });
+        }
+        res.status(500).json({ error: "Impossible d'enregistrer cette publication." });
+      } finally {
+        const file = req.file as Express.Multer.File | undefined;
+        if (file?.path) {
+          await unlink(file.path).catch((error) => {
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+              console.error("Temporary download cleanup error:", error);
+            }
+          });
+        }
+      }
+    },
+  );
 
   // Public product version used by the web update screen and the Windows
   // client. Keep this response cache-free so a newly published release is
@@ -150,7 +407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       product: "Home",
       version: HOME_VERSION,
       platform: "web",
-      releaseNotes: "Home 1.1.0.0 : applications intégrées, communautés séparées et vérification des mises à jour.",
+      releaseNotes: HOME_RELEASE_NOTES,
       updateManifestUrl: "/desktop/update.json",
     });
   });
@@ -217,9 +474,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const ext = req.file.originalname.split(".").pop() || "jpg";
     const key = `posts/${randomUUID()}.${ext}`;
 
-    const result = await objectStorage.uploadFromBytes(key, req.file.buffer, {
-      contentType: req.file.mimetype,
-    });
+    const result = await objectStorage.uploadFromBytes(key, req.file.buffer);
 
     if (!result.ok) {
       console.error("Object storage upload error:", result.error);
@@ -276,11 +531,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post(`${apiPrefix}/admin/apps`, appUpload.fields([
-    { name: "files", maxCount: 500 },
-    { name: "icon", maxCount: 1 },
-  ]), async (req: any, res) => {
-    if (!requireAdmin(req, res)) return;
+  app.post(`${apiPrefix}/admin/apps`,
+    (req: any, res, next) => {
+      if (!requireAdmin(req, res)) return;
+      const contentLength = Number(req.headers["content-length"]);
+      if (Number.isFinite(contentLength) && contentLength > maxInstalledAppRequestBytes) {
+        return res.status(413).json({ error: "L’import dépasse la limite de 50 Mo pour l’application (plus l’icône)." });
+      }
+      next();
+    },
+    (req: any, res, next) => {
+      installedAppUploadFields(req, res, (error: any) => {
+        if (!error) return next();
+        if (error instanceof multer.MulterError) {
+          if (error.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({ error: "Un fichier dépasse la limite de 10 Mo. Sélectionne uniquement la sortie web compilée." });
+          }
+          if (error.code === "LIMIT_FILE_COUNT" || error.code === "LIMIT_UNEXPECTED_FILE") {
+            return res.status(413).json({ error: "L’import contient trop de fichiers. Limite : 500 fichiers pour l’application et une icône." });
+          }
+          return res.status(400).json({ error: "Le formulaire d’import est invalide ou trop volumineux." });
+        }
+        next(error);
+      });
+    },
+    async (req: any, res) => {
 
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
@@ -653,6 +928,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post(`${apiPrefix}/admin/users/:id/warn`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(400).json({ error: "Identifiant utilisateur invalide" });
+    }
+
+    const parsed = z.object({
+      reason: z.string().trim().min(3, "Le motif doit contenir au moins 3 caractères").max(1000, "Le motif est trop long"),
+    }).safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Motif invalide" });
+    }
+
+    try {
+      const result = await storage.issueAdminWarning(req.user.id, userId, parsed.data.reason);
+      if (!result) return res.status(404).json({ error: "Utilisateur introuvable" });
+      return res.status(201).json(result);
+    } catch (error) {
+      console.error("Manual admin warning error:", error);
+      return res.status(500).json({ error: "Impossible d'envoyer l'avertissement" });
+    }
+  });
+
   // Riiverse posts
   app.get(`${apiPrefix}/posts`, async (req, res) => {
     try {
@@ -833,18 +1133,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  type ManagedTrailer = {
-    id: string;
-    youtubeId: string;
-    title: string;
-    publisher: string;
-    platform: string;
-    year: string;
-    duration: string;
-    tag?: string;
-    source?: "manual" | "automatic";
-  };
-
   function readManagedTrailers(value: string | null): ManagedTrailer[] {
     if (!value) return [];
     try {
@@ -867,25 +1155,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post(`${apiPrefix}/admin/tvii/trailers`, async (req: any, res) => {
     if (!requireAdmin(req, res)) return;
     const { title, youtubeId, publisher, platform, year, duration, tag } = req.body || {};
-    const videoId = String(youtubeId || "").match(/[A-Za-z0-9_-]{6,20}/)?.[0];
-    if (!title || !videoId || !publisher || !platform || !year || !duration) {
+    const videoId = extractYouTubeVideoId(youtubeId);
+    const normalizedTitle = typeof title === "string" ? title.trim() : "";
+    const normalizedPublisher = typeof publisher === "string" ? publisher.trim() : "";
+    const normalizedPlatform = typeof platform === "string" ? platform.trim() : "";
+    const normalizedYear = typeof year === "string" ? year.trim() : "";
+    const normalizedDuration = typeof duration === "string" ? duration.trim() : "";
+    if (!normalizedTitle || !videoId || !normalizedPublisher || !normalizedPlatform || !normalizedYear || !normalizedDuration) {
       return res.status(400).json({ error: "Titre, ID YouTube, éditeur, plateforme, année et durée sont requis." });
     }
     const trailer: ManagedTrailer = {
       id: `manual-${randomUUID()}`,
       youtubeId: videoId,
-      title: String(title).trim().slice(0, 160),
-      publisher: String(publisher).trim().slice(0, 100),
-      platform: String(platform).trim().slice(0, 100),
-      year: String(year).trim().slice(0, 20),
-      duration: String(duration).trim().slice(0, 20),
-      tag: typeof tag === "string" && tag.trim() ? tag.trim().slice(0, 40) : undefined,
+      title: normalizedTitle.slice(0, 160),
+      publisher: normalizedPublisher.slice(0, 100),
+      platform: normalizedPlatform.slice(0, 100),
+      year: normalizedYear.slice(0, 20),
+      duration: normalizedDuration.slice(0, 20),
+      tag: typeof tag === "string" && tag.trim()
+        ? tag.trim().slice(0, 40)
+        : getTrailerPlatformGroup({ platform: normalizedPlatform }),
       source: "manual",
     };
     const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
+    if (current.some((item) => item.youtubeId === trailer.youtubeId)) {
+      return res.status(409).json({ error: "Cette vidéo YouTube est déjà présente dans le catalogue." });
+    }
+    if (current.length >= 200) {
+      return res.status(409).json({ error: "Le catalogue est plein. Supprimez un trailer avant d'en ajouter un." });
+    }
     current.unshift(trailer);
-    await storage.setSiteSetting("tvii_trailers", JSON.stringify(current.slice(0, 200)));
-    await storage.logAdminAction(req.user.id, "trailer.create", "tvii_trailer", trailer.id, JSON.stringify({ title: trailer.title }));
+    await storage.setSiteSetting("tvii_trailers", JSON.stringify(current));
+    try {
+      await storage.logAdminAction(req.user.id, "trailer.create", "tvii_trailer", trailer.id, JSON.stringify({ title: trailer.title }));
+    } catch (error) {
+      console.error("TVii trailer create audit log failed:", error);
+    }
     res.status(201).json(trailer);
   });
 
@@ -895,44 +1200,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const next = current.filter((trailer) => trailer.id !== req.params.id);
     if (next.length === current.length) return res.status(404).json({ error: "Trailer introuvable" });
     await storage.setSiteSetting("tvii_trailers", JSON.stringify(next));
-    await storage.logAdminAction(req.user.id, "trailer.delete", "tvii_trailer", req.params.id);
+    try {
+      await storage.logAdminAction(req.user.id, "trailer.delete", "tvii_trailer", req.params.id);
+    } catch (error) {
+      console.error("TVii trailer delete audit log failed:", error);
+    }
     res.status(204).send();
   });
 
   app.post(`${apiPrefix}/admin/tvii/trailers/refresh`, async (req: any, res) => {
     if (!requireAdmin(req, res)) return;
-    const feedUrl = process.env.NINTENDO_TRAILERS_RSS_URL
-      || "https://www.youtube.com/feeds/videos.xml?channel_id=UCGIY_O-8vW4rfX98KlMkvRg";
+    const platform = typeof req.body?.platform === "string" ? req.body.platform : "Nintendo";
+    if (!["Nintendo", "Xbox", "PlayStation"].includes(platform)) {
+      return res.status(400).json({ error: "Plateforme inconnue. Choisissez Nintendo, Xbox ou PlayStation." });
+    }
+    const targetPlatform = platform as TrailerPlatform;
+    let imported: ManagedTrailer[];
     try {
-      const response = await fetch(feedUrl, { headers: { Accept: "application/xml,text/xml" } });
+      const feedUrl = getTrailerFeedUrl(targetPlatform);
+      const response = await fetch(feedUrl, {
+        headers: { Accept: "application/atom+xml,application/xml,text/xml" },
+        signal: AbortSignal.timeout(12_000),
+      });
       if (!response.ok) throw new Error(`Flux HTTP ${response.status}`);
       const xml = await response.text();
-      const entries = Array.from(xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)).map((match) => match[1]);
-      const imported = entries.map((entry): ManagedTrailer | null => {
-        const videoId = entry.match(/<yt:videoId>([^<]+)</)?.[1];
-        const title = entry.match(/<title>([^<]+)</)?.[1];
-        if (!videoId || !title) return null;
-        return {
-          id: `automatic-${videoId}`,
-          youtubeId: videoId,
-          title: title.trim(),
-          publisher: "Nintendo",
-          platform: "Nintendo",
-          year: String(new Date().getFullYear()),
-          duration: "—",
-          tag: "Nintendo",
-          source: "automatic",
-        };
-      }).filter((item): item is ManagedTrailer => Boolean(item));
-      const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
-      const byVideo = new Map([...current, ...imported].map((trailer) => [trailer.youtubeId, trailer]));
-      const next = Array.from(byVideo.values()).slice(0, 200);
-      await storage.setSiteSetting("tvii_trailers", JSON.stringify(next));
-      res.json({ imported: imported.length, trailers: next });
-    } catch (error: any) {
-      console.error("TVii trailer refresh error:", error);
-      res.status(502).json({ error: "Le flux Nintendo n'est pas disponible pour le moment." });
+      if (xml.length > 1_000_000) throw new Error("Le flux dépasse la taille autorisée.");
+      imported = parseYouTubeTrailerFeed(xml, targetPlatform);
+    } catch (error) {
+      console.error(`TVii ${targetPlatform} trailer feed error:`, error);
+      return res.status(502).json({
+        error: `Le flux ${targetPlatform} n'est pas disponible. Le catalogue existant a été conservé.`,
+      });
     }
+
+    let result: ReturnType<typeof mergeManagedTrailers>;
+    try {
+      const current = readManagedTrailers(await storage.getSiteSetting("tvii_trailers"));
+      result = mergeManagedTrailers(current, imported);
+      if (JSON.stringify(result.trailers) !== JSON.stringify(current)) {
+        await storage.setSiteSetting("tvii_trailers", JSON.stringify(result.trailers));
+      }
+    } catch (error) {
+      console.error(`TVii ${targetPlatform} trailer save error:`, error);
+      return res.status(500).json({
+        error: `Le flux ${targetPlatform} a été lu, mais le catalogue n'a pas pu être mis à jour.`,
+      });
+    }
+
+    try {
+      await storage.logAdminAction(
+        req.user.id,
+        "trailer.sync",
+        "tvii_trailer",
+        targetPlatform,
+        JSON.stringify({ imported: result.imported, duplicates: result.duplicates }),
+      );
+    } catch (error) {
+      console.error("TVii trailer sync audit log failed:", error);
+    }
+
+    res.json({
+      platform: targetPlatform,
+      imported: result.imported,
+      duplicates: result.duplicates,
+      total: result.trailers.length,
+      trailers: result.trailers,
+    });
   });
 
   // Home-GPT AI endpoint
@@ -947,12 +1280,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "Message requis" });
     }
 
-    if (!process.env.OPENAI_API_KEY) {
+    if (!process.env.GROQ_API_KEY) {
       return res.status(503).json({ error: "Clé API Groq non configurée" });
     }
 
-    const groqKey = process.env.OPENAI_API_KEY;
-    const homeGptModel = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
+    const groqKey = process.env.GROQ_API_KEY;
+    const homeGptModel = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
     const openai = new OpenAI({
       apiKey: groqKey,
       baseURL: "https://api.groq.com/openai/v1",
@@ -1011,7 +1344,13 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
       res.json({ reply });
     } catch (error: any) {
       console.error("Home-GPT error:", error?.message, error?.status, error?.code);
-      res.status(500).json({ error: "Erreur lors de la génération de la réponse" });
+      if (error?.status === 401 || error?.status === 403) {
+        return res.status(503).json({ error: "La clé API Groq est invalide ou non autorisée." });
+      }
+      if (error?.status === 404 || error?.code === "model_not_found") {
+        return res.status(503).json({ error: "Le modèle Groq configuré n'est plus disponible." });
+      }
+      res.status(502).json({ error: "Groq est temporairement indisponible. Réessayez plus tard." });
     }
   });
 
@@ -1022,74 +1361,10 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     res.setHeader("Expires", "0");
     const { category = "all" } = req.query as { category?: string };
 
-    // Static home ecosystem news (internal updates)
-    const HOME_NEWS = [
-      {
-        id: "home-1",
-        title: "Home News se connecte aux flux RSS en temps réel",
-        summary: "La page Home News récupère désormais les vraies actualités depuis IGN, BBC, Nintendo Life et TechCrunch directement dans votre écosystème.",
-        url: "",
-        category: "home",
-        source: "home.general.com",
-        publishedAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-        imageUrl: null,
-      },
-      {
-        id: "home-2",
-        title: "TVii+ : 8 nouvelles émissions disponibles",
-        summary: "TVii+ ajoute La Légende du Gaming, Console Wars, Pixel Pals, Mario Kart Championship et 4 autres contenus à son catalogue.",
-        url: "",
-        category: "home",
-        source: "home.general.com",
-        publishedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-        imageUrl: null,
-      },
-      {
-        id: "home-3",
-        title: "Riiverse : correction des commentaires et profils",
-        summary: "Les noms d'utilisateurs s'affichent correctement sur les publications. Les faux commentaires ModBot ont été supprimés.",
-        url: "",
-        category: "home",
-        source: "home.general.com",
-        publishedAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-        imageUrl: null,
-      },
-      {
-        id: "home-4",
-        title: "10 nouvelles applications accessibles dans l'écosystème",
-        summary: "Radio U, 3DScore, Mii Moto, Home Sensor, Ur Trophy, Dégâts de Zone et 4 autres apps sont désormais disponibles via le menu Applications.",
-        url: "",
-        category: "home",
-        source: "home.general.com",
-        publishedAt: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
-        imageUrl: null,
-      },
-      {
-        id: "home-5",
-        title: "Home-GPT propulsé par Groq",
-        summary: "L'assistant IA de l'écosystème utilise désormais un modèle Groq compatible pour des réponses rapides sur Nintendo.",
-        url: "",
-        category: "home",
-        source: "home.general.com",
-        publishedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-        imageUrl: null,
-      },
-      {
-        id: "home-6",
-        title: "Système d'authentification amélioré",
-        summary: "La création de compte accepte désormais des mots de passe à partir de 6 caractères. Les messages d'erreur sont maintenant en français.",
-        url: "",
-        category: "home",
-        source: "home.general.com",
-        publishedAt: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(),
-        imageUrl: null,
-      },
-    ];
-
-    if (category === "home") {
-      return res.json(HOME_NEWS);
-    }
-
+    const homeNews = category === "home" || category === "all"
+      ? getHomeReleaseNews({ version: HOME_VERSION, notes: HOME_RELEASE_NOTES, date: HOME_RELEASE_DATE })
+      : Promise.resolve([]);
+    if (category === "home") return res.json(await homeNews);
     const RSS_SOURCES: Record<string, { url: string; label: string; cat: string }[]> = {
       gaming: [
         { url: "https://feeds.feedburner.com/ign/games-all", label: "IGN", cat: "gaming" },
@@ -1159,7 +1434,7 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
       articles.sort((a: any, b: any) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
       // For "all", prepend latest home news
       if (category === "all") {
-        const combined = [...HOME_NEWS.slice(0, 2), ...articles];
+        const combined = [...await homeNews, ...articles];
         return res.json(combined);
       }
       res.json(articles);

@@ -2,8 +2,16 @@ name: Build Home Windows
 
 on:
   push:
+    branches:
+      - "home-repair-*"
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version Windows à vérifier, par exemple 1.1.6.0"
+        required: true
+        default: "1.1.6.0"
 
 permissions:
   contents: write
@@ -27,16 +35,100 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/Home-windows/package-lock.json
 
+      - name: Set app version from release tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const ref = process.env.RELEASE_TAG || "";
+          const tag = ref.startsWith("home-repair-") ? `v${ref.slice("home-repair-".length)}` : ref;
+          const match = /^v(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(tag);
+          if (!match) {
+            throw new Error(`Expected a release tag like v1.1.5.0, received "${tag}"`);
+          }
+
+          const [, major, minor, patch, build] = match;
+          const appVersion = `${major}.${minor}.${patch}`;
+          const buildVersion = `${appVersion}.${build}`;
+          const artifactName = `Home-Windows-setup-${buildVersion}.exe`;
+
+          const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          packageJson.version = appVersion;
+          packageJson.build.buildVersion = buildVersion;
+          packageJson.build.artifactName = artifactName;
+          packageJson.build.nsis.artifactName = artifactName;
+          fs.writeFileSync("package.json", `${JSON.stringify(packageJson, null, 2)}\n`);
+
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          lock.version = appVersion;
+          lock.packages[""].version = appVersion;
+          fs.writeFileSync("package-lock.json", `${JSON.stringify(lock, null, 2)}\n`);
+
+          fs.appendFileSync(process.env.GITHUB_ENV, `APP_VERSION=${appVersion}\nBUILD_VERSION=${buildVersion}\nARTIFACT_NAME=${artifactName}\n`);
+          console.log(`Building Home Windows ${appVersion} (Windows build ${buildVersion})`);
+          NODE
+
+      - name: Normalize lockfile registry URLs for GitHub
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'); const p='package-lock.json'; const s=fs.readFileSync(p,'utf8').replaceAll('http://package-firewall.replit.internal/npm/','https://registry.npmjs.org/'); if(s.includes('package-firewall.replit.internal')) throw new Error('Replit-only package URLs remain in package-lock.json'); fs.writeFileSync(p,s);"
+          npm config set registry https://registry.npmjs.org/
+
       - name: Install dependencies
         run: npm ci
 
+      - name: Prepare version changelog
+        shell: bash
+        run: node prepare-release-notes.cjs "$BUILD_VERSION"
+
+      - name: Test Windows update flow
+        run: npm test
+
       - name: Build Windows installer
-        run: npm run build
+        # Generic is the read-only update source. GitHub Actions uploads the
+        # generated installer and update manifest in the following step.
+        run: npm run build -- --publish never
+
+      - name: Verify updater files before publishing
+        shell: bash
+        run: |
+          test -f "release/${ARTIFACT_NAME}" || {
+            echo "Missing Windows installer: release/${ARTIFACT_NAME}"
+            exit 1
+          }
+          test -f release/latest.yml || {
+            echo "Missing latest.yml required by electron-updater"
+            exit 1
+          }
+          grep -Eq "^version: ${APP_VERSION}$" release/latest.yml || {
+            echo "latest.yml does not contain the expected app version ${APP_VERSION}"
+            cat release/latest.yml
+            exit 1
+          }
+          grep -Fq "url: ${ARTIFACT_NAME}" release/latest.yml || {
+            echo "latest.yml does not point to the expected installer ${ARTIFACT_NAME}"
+            cat release/latest.yml
+            exit 1
+          }
 
       - name: Upload installer to GitHub Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ github.ref_name }}
-          files: desktop/Home-windows/release/*.exe
+          body_path: desktop/Home-windows/release-notes.md
+          files: |
+            desktop/Home-windows/release/*
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+      - name: Save verification build without publishing a release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: Home-Windows-${{ env.BUILD_VERSION }}
+          path: desktop/Home-windows/release/*
+          if-no-files-found: error

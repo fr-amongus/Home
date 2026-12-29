@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -30,13 +31,14 @@ import ThreeDScorePage from "@/pages/3dscore-page";
 import GiveMiiRealYoutubePage from "@/pages/give-mii-real-youtube-page";
 import HomeChatXPage from "@/pages/home-chat-x-page";
 import { ProtectedRoute } from "./lib/protected-route";
-import { AuthProvider } from "./hooks/use-auth";
+import { AuthProvider, useAuth } from "./hooks/use-auth";
 import { LanguageProvider } from "./hooks/use-language";
 import { ThemeProvider } from "./hooks/use-theme";
 import AdminThemePage from "@/pages/admin-theme-page";
 import AdminDashboardPage from "@/pages/admin-dashboard-page";
 import InstalledAppPage from "@/pages/installed-app-page";
 import UpdatesPage from "@/pages/updates-page";
+import DownloadsPage from "@/pages/downloads-page";
 
 function Router() {
   return (
@@ -69,6 +71,7 @@ function Router() {
       <Route path="/give-mii-real-youtube" component={GiveMiiRealYoutubePage} />
       <Route path="/home-chat-x" component={HomeChatXPage} />
       <Route path="/updates" component={UpdatesPage} />
+      <Route path="/downloads" component={DownloadsPage} />
       <Route path="/apps/:slug" component={InstalledAppPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
@@ -76,10 +79,38 @@ function Router() {
   );
 }
 
+function RealtimeDataSync() {
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!import.meta.env.PROD || !user) return;
+
+    const events = new EventSource("/api/events");
+    let refreshTimer: number | undefined;
+    const refreshQueries = () => {
+      if (refreshTimer !== undefined) return;
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = undefined;
+        void queryClient.invalidateQueries();
+      }, 150);
+    };
+
+    events.addEventListener("data-change", refreshQueries);
+    return () => {
+      events.removeEventListener("data-change", refreshQueries);
+      events.close();
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+    };
+  }, [user?.id]);
+
+  return null;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <RealtimeDataSync />
         <LanguageProvider>
           <ThemeProvider>
             <Router />

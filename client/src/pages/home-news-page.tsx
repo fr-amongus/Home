@@ -15,7 +15,7 @@ interface NewsArticle {
   url: string;
   category: string;
   source: string;
-  publishedAt: string;
+  publishedAt: string | null;
   imageUrl?: string | null;
 }
 
@@ -39,8 +39,8 @@ const CAT_COLORS: Record<string, string> = {
 };
 
 const SOURCE_DESCRIPTIONS: Record<string, string[]> = {
-  all: ["IGN", "Nintendo Life", "BBC World", "TechCrunch", "The Verge AI"],
-  home: ["home.general.com"],
+  all: ["Home Web", "GitHub Releases", "IGN", "Nintendo Life", "BBC World", "TechCrunch", "The Verge AI"],
+  home: ["Home Web", "GitHub Releases"],
   nintendo: ["Nintendo Life", "My Nintendo News"],
   ai: ["The Verge AI", "VentureBeat AI"],
   gaming: ["IGN"],
@@ -48,12 +48,14 @@ const SOURCE_DESCRIPTIONS: Record<string, string[]> = {
   tech: ["TechCrunch", "The Verge"],
 };
 
-function formatDate(dateString: string) {
+function formatDate(dateString: string | null) {
   try {
+    if (!dateString) return "Date non renseignée";
     const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "Récent";
+    if (isNaN(date.getTime()) || date.getTime() <= 0) return "Date non renseignée";
     const now = new Date();
     const diff = Math.floor((now.getTime() - date.getTime()) / 1000 / 60);
+    if (diff < 0) return date.toLocaleDateString("fr-FR");
     if (diff < 60) return `Il y a ${diff} min`;
     if (diff < 1440) return `Il y a ${Math.floor(diff / 60)}h`;
     return `Il y a ${Math.floor(diff / 1440)}j`;
@@ -63,7 +65,12 @@ function formatDate(dateString: string) {
 }
 
 function stripHtml(html: string) {
-  return html.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/gi, " ").trim();
+  return html.replace(/<[^>]*>/g, "")
+    .replace(/&[a-z]+;/gi, " ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .trim();
 }
 
 export default function HomeNewsPage() {
@@ -141,16 +148,18 @@ export default function HomeNewsPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-700 leading-relaxed text-base mb-6">
+                <p className="text-gray-700 leading-relaxed text-base mb-6 whitespace-pre-wrap">
                   {stripHtml(selectedArticle.summary) || "Aucun résumé disponible."}
                 </p>
                 <div className="flex gap-3">
-                  <a href={selectedArticle.url} target="_blank" rel="noopener noreferrer">
-                    <Button className="bg-green-600 hover:bg-green-700">
-                      <ExternalLink className="w-4 h-4 mr-2" />
-                      Lire l'article complet
+                  {selectedArticle.url && (
+                    <Button asChild className="bg-green-600 hover:bg-green-700">
+                      <a href={selectedArticle.url} target={selectedArticle.url.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer">
+                        <ExternalLink className="w-4 h-4 mr-2" />
+                        Lire la suite
+                      </a>
                     </Button>
-                  </a>
+                  )}
                   <Button variant="outline">
                     <BookmarkPlus className="w-4 h-4 mr-2" />
                     Sauvegarder

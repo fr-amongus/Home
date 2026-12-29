@@ -77,7 +77,7 @@ export function PostItem({ post }: PostItemProps) {
     addCommentMutation.mutate({ content: newComment });
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | Date) => {
     const date = new Date(dateString);
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - date.getTime());

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
 import { NavigationBar } from "@/components/layout/navigation-bar";
@@ -12,7 +13,21 @@ type VersionInfo = {
   updateManifestUrl: string;
 };
 
+type WindowsUpdateStatus = {
+  status: "checking" | "available" | "downloading" | "downloaded" | "up-to-date" | "opening" | "error";
+  detail?: string;
+};
+
+declare global {
+  interface Window {
+    homeWindows?: {
+      onUpdateStatus?: (callback: (update: WindowsUpdateStatus) => void) => () => void;
+    };
+  }
+}
+
 export default function UpdatesPage() {
+  const [windowsUpdate, setWindowsUpdate] = useState<WindowsUpdateStatus | null>(null);
   const versionQuery = useQuery<VersionInfo>({
     queryKey: ["/api/version"],
     queryFn: async () => {
@@ -23,6 +38,8 @@ export default function UpdatesPage() {
     staleTime: 0,
     refetchOnMount: "always",
   });
+
+  useEffect(() => window.homeWindows?.onUpdateStatus?.(setWindowsUpdate), []);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -49,6 +66,26 @@ export default function UpdatesPage() {
                 <p className="text-sm text-muted-foreground">{versionQuery.data.releaseNotes}</p>
               </>
             ) : null}
+            {windowsUpdate && (
+              <div
+                className="rounded-xl border border-primary/20 bg-primary/5 p-4"
+                role="status"
+                aria-live="polite"
+              >
+                <p className="font-semibold">
+                  {windowsUpdate.status === "checking" && "Vérification de Home Windows…"}
+                  {windowsUpdate.status === "available" && "Mise à jour Windows trouvée"}
+                  {windowsUpdate.status === "downloading" && "Téléchargement de la mise à jour Windows…"}
+                  {windowsUpdate.status === "downloaded" && "Mise à jour Windows prête"}
+                  {windowsUpdate.status === "up-to-date" && "Home Windows est à jour"}
+                  {windowsUpdate.status === "opening" && "Ouverture de Home…"}
+                  {windowsUpdate.status === "error" && "État de la mise à jour Windows"}
+                </p>
+                {windowsUpdate.detail && (
+                  <p className="text-sm text-muted-foreground">{windowsUpdate.detail}</p>
+                )}
+              </div>
+            )}
             <Button variant="outline" className="gap-2" onClick={() => versionQuery.refetch()} disabled={versionQuery.isFetching}>
               <RefreshCw className={`h-4 w-4 ${versionQuery.isFetching ? "animate-spin" : ""}`} /> Vérifier à nouveau
             </Button>

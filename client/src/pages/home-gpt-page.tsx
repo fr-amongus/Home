@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Search, MessageCircle, Brain, Lightbulb, BookOpen, Settings, Send, Copy, ThumbsUp, Trash2 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
@@ -72,12 +71,17 @@ export default function HomeGPTPage() {
 
     try {
       const history = updatedMessages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
-      const res = await apiRequest("POST", "/api/home-gpt", { message: text.trim(), history });
-      const data = await res.json();
+      const res = await fetch("/api/home-gpt", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text.trim(), history }),
+      });
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(data.error || "Home-GPT n'a pas pu répondre.");
+        throw new Error(data?.error || "Home-GPT n'a pas pu répondre.");
       }
-      if (typeof data.reply !== "string" || !data.reply.trim()) {
+      if (typeof data?.reply !== "string" || !data.reply.trim()) {
         throw new Error("Home-GPT a renvoyé une réponse vide.");
       }
 
@@ -88,6 +92,8 @@ export default function HomeGPTPage() {
       };
       setMessages(prev => [...prev, assistantMsg]);
     } catch (err: any) {
+      setMessages(messages);
+      setInput(text);
       toast({ title: "Erreur Home-GPT", description: err?.message || "Réessayez dans un instant.", variant: "destructive" });
     } finally {
       setIsLoading(false);
@@ -128,12 +134,11 @@ export default function HomeGPTPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge className="bg-green-100 text-green-800 flex items-center gap-1">
-              <div className="w-2 h-2 bg-green-500 rounded-full" />
-              En ligne
+            <Badge className="bg-emerald-100 text-emerald-800">
+              Assistant IA
             </Badge>
             {messages.length > 0 && (
-              <Button variant="outline" size="sm" onClick={() => setMessages([])}>
+              <Button variant="outline" size="sm" disabled={isLoading} onClick={() => setMessages([])}>
                 <Trash2 className="w-4 h-4 mr-1" /> Effacer
               </Button>
             )}

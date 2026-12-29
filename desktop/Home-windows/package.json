@@ -1,6 +1,6 @@
 {
   "name": "home-windows",
-  "version": "1.1.0",
+  "version": "1.1.6",
   "description": "Client Windows officiel de Home",
   "main": "main.cjs",
   "author": "Home",
@@ -9,7 +9,8 @@
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --win nsis",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "test": "node --test update-flow.test.cjs"
   },
   "devDependencies": {
     "electron": "^41.0.0",
@@ -21,14 +22,17 @@
   "build": {
     "appId": "com.home.wiiu.windows",
     "productName": "Home Windows",
-    "artifactName": "Home-Windows-setup-1.1.0.0.exe",
+    "buildVersion": "1.1.6.0",
+    "artifactName": "Home-Windows-setup-1.1.6.0.exe",
     "asar": true,
     "directories": {
       "output": "release"
     },
     "files": [
       "main.cjs",
-      "preload.cjs"
+      "preload.cjs",
+      "splash.html",
+      "update-flow.cjs"
     ],
     "win": {
       "target": [
@@ -47,12 +51,12 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Home Windows",
       "runAfterFinish": true,
-      "artifactName": "Home-Windows-setup-1.1.0.0.exe"
+      "artifactName": "Home-Windows-setup-1.1.6.0.exe"
     },
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/riiverse/home-windows/releases/latest/download/"
+        "url": "https://github.com/fr-amongus/Home/releases/latest/download/"
       }
     ]
   }

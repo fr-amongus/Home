@@ -394,8 +394,8 @@ export default function MiiMotoPage() {
                               onClick={() => startRace(race)}
                               disabled={
                                 raceInProgress || 
-                                (race.requirements?.level && race.requirements.level > mockMiiCharacter.level) ||
-                                (race.requirements?.vehicle && race.requirements.vehicle !== selectedVehicle.id)
+                                Boolean(race.requirements?.level && race.requirements.level > mockMiiCharacter.level) ||
+                                Boolean(race.requirements?.vehicle && race.requirements.vehicle !== selectedVehicle.id)
                               }
                               className="bg-blue-600 hover:bg-blue-700"
                             >

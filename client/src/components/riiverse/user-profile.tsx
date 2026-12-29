@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useLanguage } from "@/hooks/use-language";
 
-export function UserProfile({ username, stats, posts }) {
+export function UserProfile() {
   const { t } = useLanguage();
   
   return (

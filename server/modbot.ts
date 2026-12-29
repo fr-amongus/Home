@@ -57,7 +57,7 @@ export class ModBot {
     await this.storage.updateUserWarningCount(userId, updatedWarningCount);
 
     if (banDuration) {
-      await this.storage.banUser(userId, banDuration);
+      await this.storage.banUser(userId);
       await this.storage.createActivity({
         userId,
         type: "warning",

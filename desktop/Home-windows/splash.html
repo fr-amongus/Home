@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Démarrage de Home</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: #0b1220;
+        color: #f8fafc;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(ellipse at 50% 8%, rgba(31, 111, 235, .24), transparent 58%),
+          #0b1220;
+      }
+
+      main {
+        width: min(440px, calc(100% - 40px));
+        padding: 42px 36px 34px;
+        border: 1px solid rgba(148, 163, 184, .2);
+        border-radius: 22px;
+        background: rgba(15, 23, 42, .92);
+        box-shadow: 0 28px 90px rgba(0, 0, 0, .38);
+        text-align: center;
+      }
+
+      .mark {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 18px;
+        border-radius: 17px;
+        background: linear-gradient(145deg, #2563eb, #0ea5e9);
+        font-size: 27px;
+        font-weight: 750;
+      }
+
+      h1 { margin: 0; font-size: 25px; letter-spacing: -.03em; }
+      .version { margin: 8px 0 27px; color: #94a3b8; font-size: 13px; }
+      .spinner {
+        width: 22px;
+        height: 22px;
+        margin: 0 auto 14px;
+        border: 2px solid rgba(148, 163, 184, .25);
+        border-top-color: #60a5fa;
+        border-radius: 50%;
+        animation: spin .8s linear infinite;
+      }
+
+      .bar {
+        height: 5px;
+        overflow: hidden;
+        margin: 20px 0 15px;
+        border-radius: 99px;
+        background: rgba(148, 163, 184, .16);
+      }
+
+      .bar > span {
+        display: block;
+        width: 38%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #2563eb, #38bdf8);
+        animation: progress 1.6s ease-in-out infinite;
+      }
+
+      .bar.measured > span {
+        animation: none;
+        transform: none;
+        transition: width .25s ease;
+      }
+
+      #detail { min-height: 21px; margin: 0; color: #94a3b8; font-size: 13px; }
+      #retry {
+        margin-top: 19px;
+        padding: 10px 18px;
+        border: 0;
+        border-radius: 10px;
+        background: #2563eb;
+        color: white;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      #retry:hover { background: #1d4ed8; }
+      #retry:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+      [hidden] { display: none !important; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @keyframes progress {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(280%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true">H</div>
+      <h1>Home</h1>
+      <p class="version" id="version">Client Windows</p>
+      <div class="spinner" id="spinner" aria-hidden="true"></div>
+      <p id="status" role="status" aria-live="polite">Préparation du démarrage…</p>
+      <div class="bar" id="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+      <p id="detail"></p>
+      <button id="retry" type="button" hidden>Réessayer</button>
+    </main>
+
+    <script>
+      const statusText = {
+        checking: "Vérification des mises à jour…",
+        available: "Mise à jour trouvée",
+        downloading: "Téléchargement de la mise à jour…",
+        downloaded: "Mise à jour prête",
+        installing: "Installation de la mise à jour…",
+        "up-to-date": "Home Windows est à jour",
+        opening: "Ouverture du site Home…",
+        error: "La vérification a échoué",
+      };
+      const status = document.getElementById("status");
+      const detail = document.getElementById("detail");
+      const retry = document.getElementById("retry");
+      const spinner = document.getElementById("spinner");
+      const progress = document.getElementById("progress");
+      const progressFill = document.getElementById("progress-fill");
+
+      function showUpdate(update) {
+        status.textContent = statusText[update.status] || "Démarrage de Home…";
+        detail.textContent = update.detail || "";
+        const measured = typeof update.progress === "number";
+        progress.classList.toggle("measured", measured);
+        progressFill.style.width = measured ? `${Math.max(0, Math.min(100, update.progress))}%` : "";
+        retry.disabled = false;
+        retry.textContent = "Réessayer";
+        const failed = update.status === "error";
+        retry.hidden = !failed;
+        spinner.hidden = failed || update.status === "downloaded" || update.status === "up-to-date";
+        progress.hidden = failed || update.status === "downloaded" || update.status === "up-to-date";
+      }
+
+      window.homeWindows.onUpdateStatus(showUpdate);
+      window.homeWindows.getAppInfo().then(({ version }) => {
+        document.getElementById("version").textContent = `Client Windows · version ${version}`;
+      }).catch(() => {});
+      retry.addEventListener("click", () => {
+        retry.disabled = true;
+        retry.textContent = "Connexion…";
+        showUpdate({ status: "opening", detail: "Nouvelle tentative de connexion…" });
+        window.homeWindows.retryHome();
+      });
+    </script>
+  </body>
+</html>

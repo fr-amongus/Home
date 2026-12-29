@@ -7,6 +7,7 @@ import {
   Ban,
   CheckCircle2,
   ChevronRight,
+  Download,
   MessagesSquare,
   FolderOpen,
   History,
@@ -27,6 +28,7 @@ import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { CommunityCreateDialog } from "@/components/riiverse/community-create-dialog";
 import { AdminAppsManager } from "@/components/admin/admin-apps-manager";
+import { AdminDownloadManager } from "@/components/admin/admin-download-manager";
 import { AdminTrailersManager } from "@/components/admin/admin-trailers-manager";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -114,6 +116,7 @@ const actionLabels: Record<string, string> = {
   "theme.change": "Changement de thème",
   "user.ban": "Bannissement d'utilisateur",
   "user.unban": "Réactivation d'utilisateur",
+  "user.warn": "Avertissement manuel",
   "community.create": "Création de communauté",
   "community.update": "Modification de communauté",
   "community.delete": "Suppression de communauté",
@@ -121,6 +124,7 @@ const actionLabels: Record<string, string> = {
   "app.update": "Mise à jour d'application",
   "app.edit": "Modification d'application",
   "app.delete": "Suppression d'application",
+  "download.publish": "Publication d'un téléchargement",
 };
 
 function formatDate(value: string) {
@@ -164,6 +168,8 @@ export default function AdminDashboardPage() {
   const [communityDialogOpen, setCommunityDialogOpen] = useState(false);
   const [editingCommunity, setEditingCommunity] = useState<AdminCommunity | null>(null);
   const [communityToDelete, setCommunityToDelete] = useState<AdminCommunity | null>(null);
+  const [warningUserId, setWarningUserId] = useState("");
+  const [warningReason, setWarningReason] = useState("");
 
   const dashboardQuery = useQuery<DashboardData>({
     queryKey: ["/api/admin/dashboard"],
@@ -198,6 +204,31 @@ export default function AdminDashboardPage() {
     },
     onError: (error: Error) => {
       toast({ title: "Action impossible", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const warningMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/admin/users/${warningUserId}/warn`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ reason: warningReason }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || "Envoi de l'avertissement impossible");
+      return body as { username: string; warningNumber: number };
+    },
+    onSuccess: ({ username, warningNumber }: { username: string; warningNumber: number }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/dashboard"] });
+      setWarningReason("");
+      toast({
+        title: "Avertissement envoyé",
+        description: `${username} a reçu un message Home Mail. Avertissement n°${warningNumber}.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Envoi impossible", description: error.message, variant: "destructive" });
     },
   });
 
@@ -299,11 +330,12 @@ export default function AdminDashboardPage() {
         </div>
 
         <Tabs defaultValue="overview" className="space-y-5">
-          <TabsList className="w-full sm:w-auto h-auto flex-wrap justify-start">
+          <TabsList className="grid w-full grid-cols-2 gap-1 h-auto sm:grid-cols-3 lg:grid-cols-4">
             <TabsTrigger value="overview" className="gap-2"><LayoutDashboard className="w-4 h-4" />Vue d'ensemble</TabsTrigger>
             <TabsTrigger value="users" className="gap-2"><Users className="w-4 h-4" />Utilisateurs</TabsTrigger>
             <TabsTrigger value="communities" className="gap-2"><FolderOpen className="w-4 h-4" />Communautés</TabsTrigger>
             <TabsTrigger value="apps" className="gap-2"><AppWindow className="w-4 h-4" />Applications</TabsTrigger>
+            <TabsTrigger value="downloads" className="gap-2"><Download className="w-4 h-4" />Team Fr Compilator</TabsTrigger>
             <TabsTrigger value="trailers" className="gap-2"><Video className="w-4 h-4" />Trailers</TabsTrigger>
             <TabsTrigger value="warnings" className="gap-2"><AlertTriangle className="w-4 h-4" />Modération</TabsTrigger>
             <TabsTrigger value="history" className="gap-2"><History className="w-4 h-4" />Historique</TabsTrigger>
@@ -523,7 +555,25 @@ export default function AdminDashboardPage() {
           </TabsContent>
 
           <TabsContent value="apps">
+            <Card className="mb-5 border-primary/20 bg-primary/5">
+              <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Cette section gère les applications web intégrées. L’installateur Windows Team Fr Compilator se gère à part.
+                </p>
+                <Button
+                  variant="outline"
+                  className="shrink-0 gap-2"
+                  onClick={() => document.querySelector<HTMLElement>('[data-state="inactive"][value="downloads"]')?.click()}
+                >
+                  <Download className="h-4 w-4" />Gérer Team Fr Compilator
+                </Button>
+              </CardContent>
+            </Card>
             <AdminAppsManager />
+          </TabsContent>
+
+          <TabsContent value="downloads">
+            <AdminDownloadManager />
           </TabsContent>
 
           <TabsContent value="trailers">
@@ -531,12 +581,72 @@ export default function AdminDashboardPage() {
           </TabsContent>
 
           <TabsContent value="warnings">
-            <Card>
-              <CardHeader>
-                <CardTitle>Journal de modération</CardTitle>
-                <CardDescription>Les 25 derniers avertissements attribués par ModBot.</CardDescription>
-              </CardHeader>
-              <CardContent>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Envoyer un avertissement</CardTitle>
+                  <CardDescription>
+                    L’utilisateur recevra un message privé dans Home Mail. L’avertissement est ajouté à son compteur, sans bannissement immédiat.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    className="grid gap-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      warningMutation.mutate();
+                    }}
+                  >
+                    <div className="grid gap-2">
+                      <label htmlFor="warning-user" className="text-sm font-medium">Utilisateur concerné</label>
+                      <select
+                        id="warning-user"
+                        value={warningUserId}
+                        onChange={(event) => setWarningUserId(event.target.value)}
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        required
+                      >
+                        <option value="">Choisir un utilisateur</option>
+                        {data.users.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.username} — {item.warningCount} avertissement{item.warningCount === 1 ? "" : "s"}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid gap-2">
+                      <label htmlFor="warning-reason" className="text-sm font-medium">Motif</label>
+                      <textarea
+                        id="warning-reason"
+                        value={warningReason}
+                        onChange={(event) => setWarningReason(event.target.value)}
+                        className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        placeholder="Explique pourquoi cet avertissement est envoyé."
+                        minLength={3}
+                        maxLength={1000}
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground">De 3 à 1 000 caractères. L’envoi crée aussi une entrée dans l’historique admin.</p>
+                    </div>
+                    <div>
+                      <Button
+                        type="submit"
+                        disabled={!warningUserId || warningReason.trim().length < 3 || warningMutation.isPending}
+                      >
+                        <ShieldAlert className="mr-2 h-4 w-4" />
+                        {warningMutation.isPending ? "Envoi…" : "Envoyer l’avertissement"}
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Journal de modération</CardTitle>
+                  <CardDescription>Les 25 derniers avertissements, automatiques et manuels.</CardDescription>
+                </CardHeader>
+                <CardContent>
                 {data.warnings.length === 0 ? (
                   <div className="py-10 text-center text-sm text-muted-foreground">
                     <ShieldCheck className="w-10 h-10 mx-auto mb-3 text-green-600 opacity-70" />
@@ -559,7 +669,7 @@ export default function AdminDashboardPage() {
                           <TableCell className="font-medium">{warning.username}</TableCell>
                           <TableCell><Badge variant={warning.warningNumber >= 20 ? "destructive" : "outline"}>#{warning.warningNumber}</Badge></TableCell>
                           <TableCell className="max-w-[320px] truncate">{warning.reason}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{warning.postId ? `Publication #${warning.postId}` : warning.commentId ? `Commentaire #${warning.commentId}` : "Système"}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{warning.postId ? `Publication #${warning.postId}` : warning.commentId ? `Commentaire #${warning.commentId}` : warning.reason.startsWith("Avertissement pour ") ? "ModBot" : "Administrateur"}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{formatDate(warning.createdAt)}</TableCell>
                         </TableRow>
                       ))}
@@ -567,7 +677,8 @@ export default function AdminDashboardPage() {
                   </Table>
                 )}
               </CardContent>
-            </Card>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="history">

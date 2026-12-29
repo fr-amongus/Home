@@ -1,7 +1,8 @@
 {
-  "include": ["client/src/**/*", "db/**/*", "server/**/*"],
-  "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
+  "include": ["client/src/**/*", "db/**/*", "server/**/*", "scripts/check-database.ts", "scripts/init-object-storage.ts"],
+  "exclude": ["node_modules", "build", "dist", "**/*.test.ts", "server/replit_integrations"],
   "compilerOptions": {
+    "target": "ES2022",
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",
     "noEmit": true,

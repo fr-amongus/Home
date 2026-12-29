@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { useLocation } from "wouter";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { SearchIcon, BellIcon, Home, ChevronDown, Palette, LayoutDashboard, AppWindow } from "lucide-react";
+import { SearchIcon, BellIcon, Home, ChevronDown, Palette, LayoutDashboard, AppWindow, Download } from "lucide-react";
 import { AvatarWithInitials } from "@/components/ui/avatar-with-initials";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
@@ -55,7 +55,14 @@ export function NavigationBar() {
                 <ChevronDown className="ml-1 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
+            <DropdownMenuContent className="w-56 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain">
+              <DropdownMenuLabel className="text-xs text-gray-500 uppercase tracking-wide">Téléchargements</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <Link href="/downloads" className="flex items-center gap-2">
+                  <Download className="h-4 w-4 text-primary" />Team Fr Compilator
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuLabel className="text-xs text-gray-500 uppercase tracking-wide">Social & Médias</DropdownMenuLabel>
               <DropdownMenuItem asChild>
                 <Link href="/riiverse" className="flex items-center">
