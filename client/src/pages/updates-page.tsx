@@ -5,6 +5,7 @@ import { NavigationBar } from "@/components/layout/navigation-bar";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { WEB_RELEASES } from "@shared/home-web-releases";
 
 type VersionInfo = {
   product: string;
@@ -28,6 +29,8 @@ declare global {
 
 export default function UpdatesPage() {
   const [windowsUpdate, setWindowsUpdate] = useState<WindowsUpdateStatus | null>(null);
+  const selectedVersion = new URLSearchParams(window.location.search).get("version");
+  const knownVersion = !selectedVersion || WEB_RELEASES.some((release) => release.version === selectedVersion);
   const versionQuery = useQuery<VersionInfo>({
     queryKey: ["/api/version"],
     queryFn: async () => {
@@ -91,6 +94,34 @@ export default function UpdatesPage() {
             </Button>
           </CardContent>
         </Card>
+        <section className="mt-8 space-y-4" aria-label="Historique des versions Web">
+          <h2 className="text-2xl font-semibold">Changelog Home Web</h2>
+          {!knownVersion && versionQuery.data?.version === selectedVersion && (
+            <Card>
+              <CardHeader><CardTitle>Home Web {selectedVersion}</CardTitle></CardHeader>
+              <CardContent>{versionQuery.data.releaseNotes}</CardContent>
+            </Card>
+          )}
+          {WEB_RELEASES
+            .filter((release) => !selectedVersion || release.version === selectedVersion)
+            .map((release) => (
+              <Card key={release.version}>
+                <CardHeader>
+                  <CardTitle>Home Web {release.version}</CardTitle>
+                  {release.date && <p className="text-sm text-muted-foreground">{release.date}</p>}
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p>{release.notes}</p>
+                  {!!release.changes?.length && (
+                    <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+                      {release.changes.map((change) => <li key={change}>{change}</li>)}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          {selectedVersion && <a className="text-sm text-primary underline" href="/updates">Voir toutes les versions</a>}
+        </section>
       </main>
       <Footer />
     </div>

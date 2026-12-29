@@ -17,6 +17,7 @@ interface NewsArticle {
   source: string;
   publishedAt: string | null;
   imageUrl?: string | null;
+  changes?: string[];
 }
 
 const CATEGORIES = [
@@ -151,6 +152,14 @@ export default function HomeNewsPage() {
                 <p className="text-gray-700 leading-relaxed text-base mb-6 whitespace-pre-wrap">
                   {stripHtml(selectedArticle.summary) || "Aucun résumé disponible."}
                 </p>
+                {!!selectedArticle.changes?.length && (
+                  <section className="mb-6">
+                    <h2 className="mb-3 text-lg font-semibold text-gray-900">Changelog</h2>
+                    <ul className="list-disc space-y-2 pl-5 text-gray-700">
+                      {selectedArticle.changes.map((change) => <li key={change}>{change}</li>)}
+                    </ul>
+                  </section>
+                )}
                 <div className="flex gap-3">
                   {selectedArticle.url && (
                     <Button asChild className="bg-green-600 hover:bg-green-700">
@@ -289,6 +298,7 @@ export default function HomeNewsPage() {
                                 {article.category}
                               </Badge>
                               <span className="text-xs text-gray-500 font-medium">{article.source}</span>
+                              {!!article.changes?.length && <Badge variant="outline">Changelog</Badge>}
                             </div>
                             <h3 className="font-semibold text-sm leading-snug mb-2 line-clamp-3 hover:text-green-700 transition-colors">
                               {article.title}

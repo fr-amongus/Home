@@ -1,3 +1,6 @@
+import { WEB_RELEASES, type WebRelease } from "@shared/home-web-releases";
+export type { WebRelease } from "@shared/home-web-releases";
+
 export type HomeNewsArticle = {
   id: string;
   title: string;
@@ -7,19 +10,10 @@ export type HomeNewsArticle = {
   source: string;
   publishedAt: string | null;
   imageUrl: null;
+  changes?: string[];
 };
 
-export type WebRelease = { version: string; notes: string; date?: string };
-
-export const DEFAULT_WEB_RELEASE: WebRelease = {
-  version: "1.1.6.0",
-  notes: "Stockage PostgreSQL des nouveaux fichiers, actualités des versions Home et préparation des mises à jour Windows.",
-};
-
-// Keep published web releases here when changing the deployed version.
-const WEB_RELEASE_HISTORY: WebRelease[] = [
-  { version: "1.1.5.0", notes: "Home Web 1.1.5.0 et le client Home Windows utilisent le site publié et la base PostgreSQL de Home." },
-];
+export const DEFAULT_WEB_RELEASE = WEB_RELEASES[0];
 type GitHubRelease = {
   id?: number;
   tag_name?: string;
@@ -46,11 +40,12 @@ export function webReleaseArticle(release: WebRelease): HomeNewsArticle {
     id: `home-web-${release.version}`,
     title: `Home Web ${release.version}`,
     summary: release.notes,
-    url: "/updates",
+    url: `/updates?version=${encodeURIComponent(release.version)}`,
     category: "home",
     source: "Home Web",
     publishedAt: dateOrNull(release.date),
     imageUrl: null,
+    changes: release.changes,
   };
 }
 
@@ -114,6 +109,6 @@ export async function getHomeReleaseNews(webRelease: WebRelease): Promise<HomeNe
     }
     await pending;
   }
-  const history = WEB_RELEASE_HISTORY.filter((release) => release.version !== webRelease.version);
+  const history = WEB_RELEASES.filter((release) => release.version !== webRelease.version);
   return sortHomeNews([webRelease, ...history].map(webReleaseArticle).concat(cached?.articles || []));
 }

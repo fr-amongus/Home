@@ -47,4 +47,12 @@ Le client Windows reste facultatif et utilise l’adresse du site publié défin
 
 Home News affiche la version Web courante, l’historique de `server/home-release-news.ts` et les publications publiques du dépôt GitHub `fr-amongus/Home`. Les brouillons GitHub sont ignorés. Les publications sont mises en cache pendant dix minutes. En cas d’indisponibilité de GitHub, le dernier résultat connu reste affiché.
 
-Pour une publication Web, renseigner la version et ses notes dans le code ou via `HOME_VERSION` et `HOME_RELEASE_NOTES`. `HOME_RELEASE_DATE` est facultatif. Avant de remplacer une version Web, ajouter son entrée à `WEB_RELEASE_HISTORY` pour conserver son historique. Les publications GitHub restent récupérées automatiquement.
+Pour ajouter un changelog Web, modifier `shared/home-web-releases.ts`.
+
+1. Ajouter une entrée en tête de `WEB_RELEASES` avec `version`, `date` au format `AAAA-MM-JJ`, un résumé `notes` et une liste `changes`.
+2. Garder les anciennes entrées pour conserver leur historique.
+3. Déployer le serveur et le client Web. Home News affiche une carte par version et la liste des changements dans le détail de la carte. La page Mises à jour affiche aussi cet historique.
+
+La première entrée définit la version Web par défaut. Les variables `HOME_VERSION`, `HOME_RELEASE_NOTES` et `HOME_RELEASE_DATE` peuvent préciser la version déployée. Pour afficher sa liste de changements, conserver une entrée de même version dans `WEB_RELEASES`.
+
+Les publications GitHub restent récupérées automatiquement.

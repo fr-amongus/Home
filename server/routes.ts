@@ -10,6 +10,7 @@ import { XMLParser } from "fast-xml-parser";
 import multer from "multer";
 import { objectStorage } from "./object-storage";
 import { DEFAULT_WEB_RELEASE, getHomeReleaseNews } from "./home-release-news";
+import { WEB_RELEASES } from "@shared/home-web-releases";
 import { randomUUID } from "crypto";
 import { unlink } from "fs/promises";
 import { tmpdir } from "os";
@@ -168,7 +169,7 @@ const HOME_VERSION = process.env.HOME_VERSION || DEFAULT_WEB_RELEASE.version;
 const HOME_RELEASE_NOTES = process.env.HOME_RELEASE_NOTES
   || (HOME_VERSION === DEFAULT_WEB_RELEASE.version ? DEFAULT_WEB_RELEASE.notes : `Version Web ${HOME_VERSION} de Home.`);
 const HOME_RELEASE_DATE = process.env.HOME_RELEASE_DATE
-  || (HOME_VERSION === DEFAULT_WEB_RELEASE.version ? DEFAULT_WEB_RELEASE.date : undefined);
+  || WEB_RELEASES.find((release) => release.version === HOME_VERSION)?.date;
 const APP_ENTRY_CANDIDATES = [
   "index.html",
   "dist/index.html",
@@ -1363,7 +1364,12 @@ Réponds toujours en français, de façon précise, utile et chaleureuse. Si tu 
     const { category = "all" } = req.query as { category?: string };
 
     const homeNews = category === "home" || category === "all"
-      ? getHomeReleaseNews({ version: HOME_VERSION, notes: HOME_RELEASE_NOTES, date: HOME_RELEASE_DATE })
+      ? getHomeReleaseNews({
+          ...WEB_RELEASES.find((release) => release.version === HOME_VERSION),
+          version: HOME_VERSION,
+          notes: HOME_RELEASE_NOTES,
+          date: HOME_RELEASE_DATE,
+        })
       : Promise.resolve([]);
     if (category === "home") return res.json(await homeNews);
     const RSS_SOURCES: Record<string, { url: string; label: string; cat: string }[]> = {
