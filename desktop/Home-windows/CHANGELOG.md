@@ -2,6 +2,8 @@
 
 ## 1.1.6.0
 
+- Adresse du serveur configurable depuis le menu Home.
+- Connexion locale par défaut sur `http://localhost:5000`.
 - Vérification de la dernière version publiée au démarrage.
 - Écran de chargement avec état et pourcentage de téléchargement.
 - Installation automatique après téléchargement, puis redémarrage de Home.

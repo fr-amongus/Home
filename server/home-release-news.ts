@@ -12,12 +12,14 @@ export type HomeNewsArticle = {
 export type WebRelease = { version: string; notes: string; date?: string };
 
 export const DEFAULT_WEB_RELEASE: WebRelease = {
-  version: "1.1.5.0",
-  notes: "Home Web 1.1.5.0 et le client Home Windows utilisent le site publié et la base PostgreSQL de Home.",
+  version: "1.1.6.0",
+  notes: "Stockage PostgreSQL des nouveaux fichiers, actualités des versions Home et préparation des mises à jour Windows.",
 };
 
 // Keep published web releases here when changing the deployed version.
-const WEB_RELEASE_HISTORY: WebRelease[] = [DEFAULT_WEB_RELEASE];
+const WEB_RELEASE_HISTORY: WebRelease[] = [
+  { version: "1.1.5.0", notes: "Home Web 1.1.5.0 et le client Home Windows utilisent le site publié et la base PostgreSQL de Home." },
+];
 type GitHubRelease = {
   id?: number;
   tag_name?: string;

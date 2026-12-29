@@ -4,20 +4,39 @@ const {
   dialog,
   Notification,
   ipcMain,
+  Menu,
 } = require("electron");
 const fs = require("fs");
 const path = require("path");
 
-const PRODUCTION_REMOTE_URL = "https://riiverse-network--Riiverse10346.replit.app";
-const REMOTE_URL = !app.isPackaged && process.env.HOME_REMOTE_URL
-  ? process.env.HOME_REMOTE_URL
-  : PRODUCTION_REMOTE_URL;
+const DEFAULT_HOME_URL = "http://localhost:5000";
 const SETTINGS_PATH = path.join(app.getPath("userData"), "settings.json");
 const SPLASH_PATH = path.join(__dirname, "splash.html");
 const APP_VERSION = app.getVersion();
 
 let mainWindow;
 let isOpeningHome = false;
+
+function getHomeUrl() {
+  return readSettings().homeUrl || (!app.isPackaged && process.env.HOME_REMOTE_URL) || DEFAULT_HOME_URL;
+}
+
+function parseHomeUrl(value) {
+  const url = new URL(String(value).trim());
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error("Adresse HTTP ou HTTPS attendue.");
+  return url.href.replace(/\/$/, "");
+}
+
+ipcMain.handle("home-windows-url", () => getHomeUrl());
+ipcMain.handle("home-windows-save-url", async (_event, value) => {
+  try {
+    const homeUrl = parseHomeUrl(value);
+    writeSettings({ ...readSettings(), homeUrl });
+    return { ok: true };
+  } catch {
+    return { ok: false, message: "Saisis une adresse HTTP ou HTTPS valide." };
+  }
+});
 
 ipcMain.on("home-windows-notifications", (_event, enabled) => {
   const settings = readSettings();
@@ -52,7 +71,7 @@ function writeSettings(settings) {
 }
 
 function remotePath(route) {
-  return `${REMOTE_URL.replace(/\/$/, "")}${route}`;
+  return `${getHomeUrl().replace(/\/$/, "")}${route}`;
 }
 
 let updaterErrorListenerAttached = false;
@@ -102,10 +121,9 @@ async function openHome() {
   if (!mainWindow || mainWindow.isDestroyed() || isOpeningHome) return;
 
   isOpeningHome = true;
-  reportUpdateStatus("opening", "Connexion au site Home publié…");
+  reportUpdateStatus("opening", "Connexion au serveur Home…");
   try {
-    // The Windows app always uses the production site. The local splash stays
-    // available if the site cannot be reached, with a manual retry action.
+    // Keep the local splash available when the configured server is offline.
     await mainWindow.loadURL(remotePath("/"));
   } catch (error) {
     console.warn("Home Windows could not open the Home website:", error.message);
@@ -114,7 +132,7 @@ async function openHome() {
       await mainWindow.loadFile(SPLASH_PATH);
       reportUpdateStatus(
         "error",
-        "Le site Home est inaccessible. Vérifiez votre connexion puis réessayez.",
+        "Le serveur Home est inaccessible. Démarrez-le ou configurez son adresse.",
       );
     } catch (splashError) {
       console.error("Home Windows could not restore its local splash screen:", splashError);
@@ -141,6 +159,19 @@ async function createWindow() {
     },
   });
 
+  const menu = Menu.buildFromTemplate([{
+    label: "Home",
+    submenu: [
+      { label: "Configurer le serveur", accelerator: "CmdOrCtrl+,", click: async () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        await mainWindow.loadFile(SPLASH_PATH);
+        mainWindow.webContents.send("home-windows-show-settings");
+      } },
+      { role: "quit", label: "Quitter" },
+    ],
+  }]);
+  Menu.setApplicationMenu(menu);
+
   // Start with a bundled page so update status is visible even when offline.
   await mainWindow.loadFile(SPLASH_PATH);
   if (mainWindow.isDestroyed()) return;
@@ -161,4 +192,4 @@ app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();
 });
 
-module.exports = { APP_VERSION, REMOTE_URL };
+module.exports = { APP_VERSION, getHomeUrl };

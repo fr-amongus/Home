@@ -97,6 +97,28 @@
 
       #retry:hover { background: #1d4ed8; }
       #retry:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+      #configure, #save-url {
+        margin-top: 14px;
+        padding: 8px 12px;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        background: #1e293b;
+        color: #f8fafc;
+        font: inherit;
+        cursor: pointer;
+      }
+      #url-settings { margin-top: 18px; text-align: left; }
+      #home-url {
+        width: 100%;
+        margin-top: 8px;
+        padding: 9px;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #f8fafc;
+        font: inherit;
+      }
+      #url-message { color: #fca5a5; font-size: 13px; }
       [hidden] { display: none !important; }
       @keyframes spin { to { transform: rotate(360deg); } }
       @keyframes progress {
@@ -118,6 +140,14 @@
       <div class="bar" id="progress" aria-hidden="true"><span id="progress-fill"></span></div>
       <p id="detail"></p>
       <button id="retry" type="button" hidden>Réessayer</button>
+      <button id="configure" type="button">Configurer le serveur</button>
+      <form id="url-settings" hidden>
+        <label for="home-url">Adresse du serveur Home</label>
+        <input id="home-url" type="url" required placeholder="http://localhost:5000">
+        <p>Pour Home sur ce PC, démarre le serveur local. Pour un site hébergé, saisis son adresse.</p>
+        <p id="url-message" role="status"></p>
+        <button id="save-url" type="submit">Enregistrer et ouvrir</button>
+      </form>
     </main>
 
     <script>
@@ -153,6 +183,28 @@
       }
 
       window.homeWindows.onUpdateStatus(showUpdate);
+      const settings = document.getElementById("url-settings");
+      const homeUrl = document.getElementById("home-url");
+      const urlMessage = document.getElementById("url-message");
+      async function showSettings() {
+        settings.hidden = false;
+        homeUrl.value = await window.homeWindows.getHomeUrl();
+        homeUrl.focus();
+      }
+      document.getElementById("configure").addEventListener("click", showSettings);
+      window.homeWindows.onShowSettings(showSettings);
+      settings.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const result = await window.homeWindows.saveHomeUrl(homeUrl.value);
+        if (!result.ok) {
+          urlMessage.textContent = result.message;
+          return;
+        }
+        settings.hidden = true;
+        urlMessage.textContent = "";
+        showUpdate({ status: "opening", detail: "Connexion au serveur Home…" });
+        window.homeWindows.retryHome();
+      });
       window.homeWindows.getAppInfo().then(({ version }) => {
         document.getElementById("version").textContent = `Client Windows · version ${version}`;
       }).catch(() => {});

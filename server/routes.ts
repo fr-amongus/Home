@@ -178,14 +178,15 @@ const APP_ENTRY_CANDIDATES = [
 ];
 
 function installedAppUpdateManifest() {
+  const windowsVersion = process.env.HOME_WINDOWS_VERSION || "1.1.6.0";
   return {
     product: "Home Windows",
-    version: process.env.HOME_WINDOWS_VERSION || HOME_VERSION,
+    version: windowsVersion,
     downloadUrl: process.env.HOME_WINDOWS_DOWNLOAD_URL
-      || "https://github.com/fr-amongus/Home/releases/latest/download/Home-Windows-setup-1.1.5.0.exe",
+      || `https://github.com/fr-amongus/Home/releases/download/v${windowsVersion}/Home-Windows-setup-${windowsVersion}.exe`,
     sha256: process.env.HOME_WINDOWS_SHA256 || null,
     releaseNotes: process.env.HOME_WINDOWS_RELEASE_NOTES || "Mise à jour de Home Windows.",
-    releaseDate: process.env.HOME_WINDOWS_RELEASE_DATE || new Date().toISOString(),
+    releaseDate: process.env.HOME_WINDOWS_RELEASE_DATE || null,
     mandatory: process.env.HOME_WINDOWS_MANDATORY === "true",
   };
 }
