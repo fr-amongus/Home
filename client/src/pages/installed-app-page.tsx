@@ -10,6 +10,7 @@ type InstalledApp = {
   name: string;
   description: string | null;
   iconUrl: string | null;
+  launchUrl?: string | null;
   version: number;
 };
 
@@ -52,18 +53,25 @@ export default function InstalledAppPage() {
                 <h1 className="truncate text-2xl font-bold">{appQuery.data.name}</h1>
                 <p className="text-sm text-muted-foreground">{appQuery.data.description || "Application intégrée"} · v{appQuery.data.version}</p>
               </div>
-              <a className="ml-auto hidden sm:block" href={`/apps/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">
+              <a className="ml-auto hidden sm:block" href={appQuery.data.launchUrl || `/apps/${encodeURIComponent(slug)}/`} target="_blank" rel="noreferrer">
                 <Button variant="outline" className="gap-2"><ExternalLink className="h-4 w-4" /> Ouvrir</Button>
               </a>
             </div>
-            <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+            {appQuery.data.launchUrl ? (
+              <Card><CardContent className="space-y-3 py-8 text-center">
+                <p className="text-sm text-muted-foreground">Cette application est hébergée séparément.</p>
+                <a href={appQuery.data.launchUrl} target="_blank" rel="noreferrer">
+                  <Button className="gap-2"><ExternalLink className="h-4 w-4" /> Ouvrir l’application</Button>
+                </a>
+              </CardContent></Card>
+            ) : <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
               <iframe
                 title={appQuery.data.name}
-                src={`/apps/${encodeURIComponent(slug)}`}
+                src={`/apps/${encodeURIComponent(slug)}/?v=${appQuery.data.version}`}
                 className="h-[calc(100vh-14rem)] min-h-[520px] w-full"
                 sandbox="allow-scripts allow-forms allow-popups"
               />
-            </div>
+            </div>}
           </>
         ) : null}
       </main>

@@ -3,6 +3,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cors from "cors";
 import { registerRoutes } from "./routes";
+import { startAppPublicationScheduler } from "./app-publications";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
@@ -97,6 +98,7 @@ app.use((req, res, next) => {
 
 (async () => {
   const server = await registerRoutes(app);
+  startAppPublicationScheduler();
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

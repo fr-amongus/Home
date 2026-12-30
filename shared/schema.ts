@@ -116,6 +116,8 @@ export const installedApps = pgTable("installed_apps", {
   name: varchar("name", { length: 120 }).notNull(),
   description: text("description"),
   iconUrl: text("icon_url"),
+  launchUrl: text("launch_url"),
+  configurationNotes: text("configuration_notes").default("").notNull(),
   entryPath: text("entry_path").notNull(),
   fileManifest: json("file_manifest").$type<InstalledAppFile[]>().notNull(),
   version: integer("version").default(1).notNull(),
@@ -124,6 +126,30 @@ export const installedApps = pgTable("installed_apps", {
 });
 
 export type InstalledApp = typeof installedApps.$inferSelect;
+
+export type AppPublicationSnapshot = {
+  slug: string;
+  name: string;
+  description: string | null;
+  iconUrl: string | null;
+  launchUrl: string | null;
+  entryPath: string;
+  fileManifest: InstalledAppFile[];
+  configurationNotes: string;
+};
+
+export const appPublications = pgTable("app_publications", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull(),
+  version: integer("version").notNull(),
+  status: varchar("status", { length: 20 }).notNull(),
+  snapshot: json("snapshot").$type<AppPublicationSnapshot>().notNull(),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+});
+
+export type AppPublication = typeof appPublications.$inferSelect;
 
 // Posts for Riiverse
 export const posts = pgTable("posts", {

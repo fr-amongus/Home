@@ -1,5 +1,10 @@
 # Changelog Home Windows
 
+## 1.1.8.0
+
+- Version associée à Home Web 1.1.8.0 sur Render.
+- L’administration Web propose les aperçus, l’historique, la programmation et les fiches de configuration des applications.
+
 ## 1.1.7.0
 
 - Le client Windows ouvre Home hébergé sur Render par défaut.

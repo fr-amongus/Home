@@ -8,6 +8,20 @@ export type WebRelease = {
 // Add each Web release at the top. Home News and the updates page share this list.
 export const WEB_RELEASES: WebRelease[] = [
   {
+    version: "1.1.8.0",
+    notes: "La gestion des applications ajoute les aperçus, l’historique, la programmation et les fiches de configuration.",
+    changes: [
+      "Import d’un fichier HTML autonome depuis l’administration.",
+      "Ajout d’une application full stack déjà hébergée par son adresse.",
+      "Correction du chargement des fichiers relatifs et de certains fichiers compilés Vite.",
+      "Actualisation des fichiers après une mise à jour d’application.",
+      "Aperçu des brouillons avant publication.",
+      "Historique des versions avec restauration d’une version publiée.",
+      "Publication immédiate ou programmée et annulation de la programmation.",
+      "Fiche de configuration pour les applications hébergées.",
+    ],
+  },
+  {
     version: "1.1.7.0",
     date: "2026-12-30",
     notes: "Home Web est disponible sur Render et Home News propose la sauvegarde et le partage.",

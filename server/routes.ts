@@ -9,6 +9,10 @@ import OpenAI from "openai";
 import { XMLParser } from "fast-xml-parser";
 import multer from "multer";
 import { objectStorage } from "./object-storage";
+import {
+  cancelAppSchedule, createAppPublication, getAppPublication, listAppPublications,
+  publishAppPublication, restoreAppPublication, scheduleAppPublication, removeActiveApp, updateAppPublicationDraft,
+} from "./app-publications";
 import { DEFAULT_WEB_RELEASE, getHomeReleaseNews } from "./home-release-news";
 import { WEB_RELEASES } from "@shared/home-web-releases";
 import { randomUUID } from "crypto";
@@ -221,6 +225,7 @@ function publicInstalledApp(app: any) {
     name: app.name,
     description: app.description,
     iconUrl: app.iconUrl,
+    launchUrl: app.launchUrl || null,
     version: app.version,
     updatedAt: app.updatedAt,
   };
@@ -524,6 +529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const apps = await storage.getInstalledApps();
       res.json(apps.map((installedApp) => ({
         ...publicInstalledApp(installedApp),
+        configurationNotes: installedApp.configurationNotes,
         entryPath: installedApp.entryPath,
         fileCount: installedApp.fileManifest.length,
       })));
@@ -532,6 +538,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Impossible de charger les applications" });
     }
   });
+
+  app.get(`${apiPrefix}/admin/app-publications`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const slug = typeof req.query.slug === "string" ? toAppSlug(req.query.slug) : undefined;
+      const offset = Math.max(0, Math.min(1_000_000, Math.floor(Number(req.query.offset) || 0)));
+      const publications = await listAppPublications(slug, offset);
+      res.json(publications.map((item) => ({
+        id: item.id, slug: item.slug, version: item.version, status: item.status,
+        name: item.snapshot.name, description: item.snapshot.description, iconUrl: item.snapshot.iconUrl,
+        launchUrl: item.snapshot.launchUrl,
+        configurationNotes: item.snapshot.configurationNotes,
+        scheduledAt: item.scheduledAt, createdAt: item.createdAt, publishedAt: item.publishedAt,
+      })));
+    } catch (error) {
+      console.error("Application publications:", error);
+      res.status(500).json({ error: "Impossible de charger les versions." });
+    }
+  });
+
+  app.post(`${apiPrefix}/admin/app-publications/:id/:action`, async (req: any, res) => {
+    if (!requireAdmin(req, res)) return;
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Version invalide." });
+    try {
+      if (req.params.action === "cancel") {
+        const updated = await cancelAppSchedule(id);
+        if (!updated) return res.status(409).json({ error: "Cette publication n’est plus programmée." });
+        return res.json({ ok: true });
+      }
+      if (req.params.action === "schedule") {
+        const scheduledAt = new Date(String(req.body?.scheduledAt || ""));
+        if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+          return res.status(400).json({ error: "Choisis une date future." });
+        }
+        const updated = await scheduleAppPublication(id, scheduledAt);
+        if (!updated) return res.status(409).json({ error: "Cette version ne peut plus être programmée." });
+        return res.json({ ok: true });
+      }
+      if (req.params.action === "publish") await publishAppPublication(id);
+      else if (req.params.action === "restore") await restoreAppPublication(id);
+      else return res.status(400).json({ error: "Action inconnue." });
+      res.json({ ok: true });
+    } catch (error: any) {
+      res.status(409).json({ error: error.message || "Impossible de publier cette version." });
+    }
+  });
+
+  app.get([`${apiPrefix}/admin/app-publications/:id/preview`, `${apiPrefix}/admin/app-publications/:id/preview/*`],
+    async (req: any, res) => {
+      if (!requireAdmin(req, res)) return;
+      const id = Number(req.params.id);
+      if (!Number.isSafeInteger(id) || id < 1) return res.status(400).send("Version invalide.");
+      const publication = await getAppPublication(id);
+      if (!publication) return res.status(404).send("Version introuvable.");
+      const snapshot = publication.snapshot;
+      if (snapshot.launchUrl) return res.redirect(302, snapshot.launchUrl);
+      const base = `${apiPrefix}/admin/app-publications/${id}/preview/`;
+      if (!req.params[0] && !req.path.endsWith("/")) return res.redirect(302, base);
+      const requested = req.params[0] ? safeAppPath(decodeURIComponent(req.params[0])) : null;
+      const directory = snapshot.entryPath.includes("/")
+        ? snapshot.entryPath.slice(0, snapshot.entryPath.lastIndexOf("/") + 1) : "";
+      const file = snapshot.fileManifest.find((item) => item.path === (requested ? directory + requested : snapshot.entryPath))
+        || snapshot.fileManifest.find((item) => item.path === requested);
+      const entry = file || (requested && !requested.includes(".") && String(req.headers.accept || "").includes("text/html")
+        ? snapshot.fileManifest.find((item) => item.path === snapshot.entryPath) : undefined);
+      if (!entry) return res.status(404).send("Fichier introuvable.");
+      return serveInstalledAppFile(entry, snapshot, req, res, base);
+    });
 
   app.post(`${apiPrefix}/admin/apps`,
     (req: any, res, next) => {
@@ -562,6 +637,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const description = typeof req.body.description === "string" ? req.body.description.trim() : "";
     const requestedSlug = typeof req.body.slug === "string" ? req.body.slug.trim() : "";
+    const rawLaunchUrl = typeof req.body.launchUrl === "string" ? req.body.launchUrl.trim() : undefined;
+    const publicationMode = typeof req.body.publicationMode === "string" ? req.body.publicationMode : "now";
+    if (!["now", "draft", "scheduled"].includes(publicationMode)) {
+      return res.status(400).json({ error: "Mode de publication invalide." });
+    }
+    const scheduledAt = publicationMode === "scheduled" ? new Date(String(req.body.scheduledAt || "")) : null;
+    if (scheduledAt && (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now())) {
+      return res.status(400).json({ error: "Choisis une date de publication future." });
+    }
+    const configurationNotes = typeof req.body.configurationNotes === "string"
+      ? req.body.configurationNotes.trim().slice(0, 4000) : undefined;
+    let launchUrl = rawLaunchUrl;
+    if (rawLaunchUrl) {
+      try {
+        const url = new URL(rawLaunchUrl);
+        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error();
+        launchUrl = url.href;
+      } catch {
+        return res.status(400).json({ error: "L’adresse de l’application doit être une URL HTTP ou HTTPS valide." });
+      }
+    }
     if (!name || name.length > 120) {
       return res.status(400).json({ error: "Le nom de l'application est requis (120 caractères maximum)." });
     }
@@ -571,6 +667,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const filesByField = req.files as Record<string, Express.Multer.File[]> | undefined;
     const files = filesByField?.files || [];
+    if (files.length && launchUrl === undefined) launchUrl = "";
     const icon = filesByField?.icon?.[0];
     if (icon && !["image/jpeg", "image/png", "image/gif", "image/webp"].includes(icon.mimetype)) {
       return res.status(400).json({ error: "L'icône doit être au format JPEG, PNG, GIF ou WebP." });
@@ -581,7 +678,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const current = await storage.getInstalledAppBySlug(slug);
-    if (!current && files.length === 0) {
+    const draftId = req.body.draftId === undefined ? null : Number(req.body.draftId);
+    if (draftId !== null && (!Number.isSafeInteger(draftId) || draftId < 1)) {
+      return res.status(400).json({ error: "Brouillon invalide." });
+    }
+    const draft = draftId === null ? undefined : await getAppPublication(draftId);
+    if (draftId !== null && (!draft || draft.slug !== slug || draft.status !== "draft")) {
+      return res.status(409).json({ error: "Ce brouillon n’est plus modifiable." });
+    }
+    const base = draft?.snapshot || current;
+    if (launchUrl && files.length > 0) {
+      return res.status(400).json({ error: "Choisis une adresse hébergée ou des fichiers, pas les deux." });
+    }
+    if (base?.launchUrl && rawLaunchUrl === "" && files.length === 0) {
+      return res.status(400).json({ error: "Sélectionne les fichiers pour remplacer l’application hébergée." });
+    }
+    if (!base && files.length === 0 && !launchUrl) {
       return res.status(400).json({ error: "Sélectionnez le dossier de l'application à importer." });
     }
 
@@ -594,7 +706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "Le dossier contient des fichiers en double." });
     }
 
-    let entryPath = current?.entryPath || "";
+    let entryPath = launchUrl ? "" : base?.entryPath || "";
     if (files.length > 0) {
       const availablePaths = new Set(paths);
       entryPath = APP_ENTRY_CANDIDATES.find((candidate) => availablePaths.has(candidate)) || "";
@@ -607,12 +719,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const nextVersion = (current?.version || 0) + (files.length > 0 ? 1 : 0);
-      let fileManifest: InstalledAppFile[] | undefined;
+      const uploadId = randomUUID();
+      let fileManifest: InstalledAppFile[] | undefined = launchUrl ? [] : undefined;
       if (files.length > 0) {
         fileManifest = [];
         for (const item of safeFiles) {
           const path = item.path as string;
-          const key = `apps/${slug}/v${nextVersion}/${path}`;
+          const key = `apps/${slug}/v${nextVersion}-${uploadId}/${path}`;
           const result = await objectStorage.uploadFromBytes(key, item.file.buffer, {
           });
           if (!result.ok) {
@@ -631,7 +744,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      let iconUrl = current?.iconUrl || null;
+      let iconUrl = base?.iconUrl || null;
       if (icon) {
         const iconExtension = icon.originalname.split(".").pop()?.toLowerCase() || "png";
         const iconKey = `apps/${slug}/icon-${randomUUID()}.${iconExtension}`;
@@ -644,14 +757,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         iconUrl = `/api/images/${encodeURIComponent(iconKey)}`;
       }
 
-      const installedApp = await storage.saveInstalledApp({
+      const snapshot = {
         slug,
         name,
         description: description || null,
         iconUrl,
+        launchUrl: launchUrl === undefined ? base?.launchUrl || null : launchUrl || null,
         entryPath,
-        fileManifest,
-      });
+        fileManifest: fileManifest ?? base?.fileManifest ?? [],
+        configurationNotes: configurationNotes ?? base?.configurationNotes ?? "",
+      };
+      let publication = draft
+        ? await updateAppPublicationDraft(draft.id, snapshot)
+        : await createAppPublication(snapshot, publicationMode === "scheduled" ? "scheduled" : "draft", scheduledAt);
+      if (draft && publicationMode === "scheduled" && scheduledAt) {
+        const scheduled = await scheduleAppPublication(draft.id, scheduledAt);
+        if (!scheduled) return res.status(409).json({ error: "Ce brouillon n’est plus modifiable." });
+        publication = scheduled;
+      }
+      if (publicationMode !== "now") {
+        return res.status(201).json({ id: publication.id, slug, name, version: publication.version, status: publication.status });
+      }
+      const installedApp = await publishAppPublication(publication.id);
       await storage.logAdminAction(
         req.user.id,
         current ? (files.length > 0 ? "app.update" : "app.edit") : "app.install",
@@ -675,7 +802,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const installedApp = await storage.getInstalledAppBySlug(slug);
     if (!installedApp) return res.status(404).json({ error: "Application introuvable" });
     try {
-      await storage.deleteInstalledApp(slug);
+      await removeActiveApp(slug);
       await storage.logAdminAction(
         req.user.id,
         "app.delete",
@@ -686,7 +813,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       console.error("Installed app delete error:", error);
-      res.status(500).json({ error: "Impossible de supprimer l'application." });
+      res.status(409).json({ error: error instanceof Error ? error.message : "Impossible de supprimer l'application." });
     }
   });
 
@@ -730,10 +857,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const slug = toAppSlug(req.params.slug || "");
     const installedApp = await storage.getInstalledAppBySlug(slug);
     if (!installedApp) return res.status(404).send("Application introuvable");
+    if (installedApp.launchUrl) return res.redirect(302, installedApp.launchUrl);
 
+    // Relative assets must resolve under the application URL.
+    if (!req.params[0] && !req.path.endsWith("/")) {
+      const query = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+      return res.redirect(302, `/apps/${encodeURIComponent(slug)}/${query}`);
+    }
     const requestedPath = req.params[0] ? safeAppPath(decodeURIComponent(req.params[0])) : null;
+    const entryDirectory = installedApp.entryPath.includes("/")
+      ? installedApp.entryPath.slice(0, installedApp.entryPath.lastIndexOf("/") + 1)
+      : "";
     const path = requestedPath || installedApp.entryPath;
-    const file = (installedApp.fileManifest as InstalledAppFile[]).find((item) => item.path === path);
+    const manifest = installedApp.fileManifest as InstalledAppFile[];
+    const file = manifest.find((item) => item.path === (requestedPath ? `${entryDirectory}${requestedPath}` : path))
+      || manifest.find((item) => item.path === path);
     if (!file) {
       const acceptsHtml = String(req.headers.accept || "").includes("text/html");
       if (acceptsHtml && !path.includes(".")) {
@@ -745,13 +883,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return serveInstalledAppFile(file, installedApp, req, res);
   }
 
-  async function serveInstalledAppFile(file: InstalledAppFile, installedApp: any, _req: any, res: any) {
+  async function serveInstalledAppFile(file: InstalledAppFile, installedApp: any, req: any, res: any, basePath?: string) {
+    // App URLs stay the same when a new version is installed.
+    const etag = `"${Buffer.from(file.storageKey + "|" + (basePath || "")).toString("base64url")}"`;
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("ETag", etag);
+    if (req.headers["if-none-match"] === etag) return res.status(304).end();
     const result = await objectStorage.downloadAsBytes(file.storageKey);
     if (!result.ok || !result.value) return res.status(404).send("Fichier de l'application introuvable");
     const raw = Array.isArray(result.value) ? result.value[0] : result.value;
-    const buffer = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+    let buffer = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+    // Vite builds often reference assets from "/". Resolve references to
+    // files belonging to this app under its own URL.
+    if (/\.(html?|css|m?js)$/i.test(file.path)) {
+      const entryDirectory = installedApp.entryPath.includes("/")
+        ? installedApp.entryPath.slice(0, installedApp.entryPath.lastIndexOf("/") + 1)
+        : "";
+      const paths = new Set((installedApp.fileManifest as InstalledAppFile[]).map((item) => item.path));
+      const appBase = basePath || `/apps/${encodeURIComponent(installedApp.slug)}/`;
+      const resolveAsset = (reference: string) => {
+        const path = reference.slice(1).split(/[?#]/, 1)[0];
+        return paths.has(`${entryDirectory}${path}`) || paths.has(path)
+          ? appBase + reference.slice(1)
+          : reference;
+      };
+      const text = buffer.toString("utf8")
+        .replace(/(["'])(\/[^"'\s]+)\1/g, (_match, quote, reference) => quote + resolveAsset(reference) + quote)
+        .replace(/(url\(\s*)(\/[^)'"\s]+)(\s*\))/gi, (_match, start, reference, end) => start + resolveAsset(reference) + end);
+      buffer = Buffer.from(text, "utf8");
+    }
     res.setHeader("Content-Type", file.contentType || contentTypeForPath(file.path));
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     res.setHeader("Content-Security-Policy", "sandbox allow-scripts; default-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:;");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Length", buffer.length);

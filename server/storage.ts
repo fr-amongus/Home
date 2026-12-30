@@ -99,6 +99,7 @@ export interface IStorage {
     name: string;
     description: string | null;
     iconUrl: string | null;
+    launchUrl?: string | null;
     entryPath: string;
     fileManifest?: InstalledAppFile[];
   }): Promise<InstalledApp>;
@@ -642,14 +643,16 @@ export class DatabaseStorage implements IStorage {
     name: string;
     description: string | null;
     iconUrl: string | null;
+    launchUrl?: string | null;
     entryPath: string;
     fileManifest?: InstalledAppFile[];
   }): Promise<InstalledApp> {
     const current = await this.getInstalledAppBySlug(data.slug);
     const values = {
       ...data,
+      launchUrl: data.launchUrl === undefined ? current?.launchUrl ?? null : data.launchUrl,
       fileManifest: data.fileManifest ?? current?.fileManifest ?? [],
-      version: current ? current.version + (data.fileManifest ? 1 : 0) : 1,
+      version: current ? current.version + (data.fileManifest || (data.launchUrl !== undefined && data.launchUrl !== current.launchUrl) ? 1 : 0) : 1,
       updatedAt: new Date(),
     };
 
@@ -662,6 +665,7 @@ export class DatabaseStorage implements IStorage {
           name: values.name,
           description: values.description,
           iconUrl: values.iconUrl,
+          launchUrl: values.launchUrl,
           entryPath: values.entryPath,
           fileManifest: values.fileManifest,
           version: values.version,

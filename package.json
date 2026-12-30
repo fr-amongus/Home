@@ -12,6 +12,7 @@
     "db:seed": "tsx db/seed.ts",
     "db:check": "tsx scripts/check-database.ts",
     "db:storage:init": "tsx scripts/init-object-storage.ts",
+    "db:apps:migrate": "tsx scripts/apply-app-publications-migration.ts",
     "test:trailers": "tsx --test server/trailer-feeds.test.ts",
     "test:news": "tsx --test server/home-release-news.test.ts"
   },
