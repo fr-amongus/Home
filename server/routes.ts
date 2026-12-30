@@ -183,15 +183,22 @@ const APP_ENTRY_CANDIDATES = [
 ];
 
 function installedAppUpdateManifest() {
-  const windowsVersion = process.env.HOME_WINDOWS_VERSION || "1.1.6.0";
+  const releaseVersion = "1.1.8.0";
+  const configuredVersion = process.env.HOME_WINDOWS_VERSION || "";
+  const parts = (value: string) => /^\d+\.\d+\.\d+\.\d+$/.test(value) ? value.split(".").map(Number) : [];
+  const configured = parts(configuredVersion);
+  const release = parts(releaseVersion);
+  const firstDifference = configured.findIndex((part, index) => part !== release[index]);
+  const useConfigured = configured.length === 4 && (firstDifference < 0 || configured[firstDifference] > release[firstDifference]);
+  const windowsVersion = useConfigured ? configuredVersion : releaseVersion;
   return {
     product: "Home Windows",
     version: windowsVersion,
-    downloadUrl: process.env.HOME_WINDOWS_DOWNLOAD_URL
+    downloadUrl: (useConfigured && process.env.HOME_WINDOWS_DOWNLOAD_URL)
       || `https://github.com/fr-amongus/Home/releases/download/v${windowsVersion}/Home-Windows-setup-${windowsVersion}.exe`,
-    sha256: process.env.HOME_WINDOWS_SHA256 || null,
-    releaseNotes: process.env.HOME_WINDOWS_RELEASE_NOTES || "Mise à jour de Home Windows.",
-    releaseDate: process.env.HOME_WINDOWS_RELEASE_DATE || null,
+    sha256: (useConfigured && process.env.HOME_WINDOWS_SHA256) || (windowsVersion === releaseVersion ? "849e6a99f2b25af7c5216af4505de14eaa32b739127ab89629a948ce7ab14ae7" : null),
+    releaseNotes: (useConfigured && process.env.HOME_WINDOWS_RELEASE_NOTES) || "Home Windows 1.1.8.0 accompagne les nouveautés de gestion des applications Home Web.",
+    releaseDate: (useConfigured && process.env.HOME_WINDOWS_RELEASE_DATE) || (windowsVersion === releaseVersion ? "2026-12-30" : null),
     mandatory: process.env.HOME_WINDOWS_MANDATORY === "true",
   };
 }

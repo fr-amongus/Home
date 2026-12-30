@@ -9,6 +9,7 @@ export type WebRelease = {
 export const WEB_RELEASES: WebRelease[] = [
   {
     version: "1.1.8.0",
+    date: "2026-12-30",
     notes: "La gestion des applications ajoute les aperçus, l’historique, la programmation et les fiches de configuration.",
     changes: [
       "Import d’un fichier HTML autonome depuis l’administration.",
